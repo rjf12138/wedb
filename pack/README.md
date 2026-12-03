@@ -15,6 +15,7 @@ wedb/
 ├── include/
 │   ├── db.h
 │   ├── options.h
+│   ├── collections.h
 │   └── export.h
 └── lib/
     ├── debug/libwedb.a
@@ -30,17 +31,18 @@ wedb/
 ./pack/pack.sh
 
 # 在其它 PM 项目中安装
-pm deps add wedb@0.2.0 -p my_app
+pm deps add wedb@0.3.0 -p my_app
 ```
 
 ## 接口速查
 
-公共 API 只有三个头文件：
+公共 API 包含四个头文件：
 
 ```cpp
-#include <wedb/db.h>       // DB
-#include <wedb/options.h>  // DBOptions / ScanCallback
-#include <wedb/export.h>   // WEDB_API
+#include <wedb/db.h>          // DB
+#include <wedb/options.h>     // DBOptions / ScanCallback
+#include <wedb/collections.h> // Collections（Set / List / Map）
+#include <wedb/export.h>      // WEDB_API
 ```
 
 ### DB
@@ -136,7 +138,32 @@ int main()
 
 ### 集合辅助模块
 
-核心库只提供有序 KV；Set / List / Map 的键编码和辅助 API 设计见 [`../doc/collections.md`](../doc/collections.md)（当前为草案，尚未实现）。
+`Collections` 在普通 KV 上提供 Set / List / Map，不改变 LSM 文件格式：
+
+```cpp
+#include <wedb/collections.h>
+
+wedb::Collections collections(&db);
+
+collections.set_add("colors", "red");
+collections.set_contains("colors", "red");
+
+uint64_t index = 0;
+collections.list_push_back("tasks", "write code", &index);
+
+collections.map_put("user:1", "name", "alice");
+```
+
+| 类别 | 方法 |
+|---|---|
+| Set | `set_add` / `set_contains` / `set_remove` / `set_scan` |
+| List | `list_push_back` / `list_get` / `list_set` / `list_remove` / `list_size` / `list_scan` |
+| Map | `map_put` / `map_get` / `map_remove` / `map_scan` |
+
+- `Collections` 不拥有 `DB`；
+- Set / Map 扫描顺序是编码顺序，不是字典序；List 按数字 index 升序；
+- `list_push_back` 不是跨 key 原子操作；
+- 完整编码、错误和并发语义见 [`../doc/collections.md`](../doc/collections.md)。
 
 ### 注意
 

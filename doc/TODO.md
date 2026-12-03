@@ -1,9 +1,9 @@
 # wedb TODO
 
-> 当前版本：v0.2.0  
+> 当前版本：v0.3.0  
 > 原则：先正确性，再性能；不做未验证的优化；保持单进程/单写锁的简单模型，除非基准测试证明必须改。
 
-## 当前优先级建议（v0.2.x）
+## 当前优先级建议（v0.3.x）
 
 ### 现在就值得做
 
@@ -75,7 +75,8 @@
 - [ ] 配置校验与 TUI/CLI 配置管理。
 - [ ] C API / 安装脚本 / pkg-config / CMake package config。
 - [ ] 跨平台（至少 Linux；Windows/macOS 另行评估）。
-- [ ] 实现独立的 Collections 辅助模块（Set / List / Map，设计见 `doc/collections.md`）。
+- [x] 实现独立的 Collections 辅助模块（Set / List / Map，设计见 `doc/collections.md`；
+      v0.3.0 已实现 `include/wedb/collections.h` + `tests/collections_test.cc`）。
 - [ ] 前缀扫描、范围删除（Range Delete）等扩展操作。
 - [ ] 列族（Column Family）等高级特性（优先级低）。
 

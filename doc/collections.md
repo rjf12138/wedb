@@ -1,6 +1,6 @@
-# wedb Collections 模块设计（草案）
+# wedb Collections 模块（v0.3.0）
 
-> 状态：设计稿，尚未实现  
+> 状态：已实现，公共头文件 `include/wedb/collections.h`，实现 `lsm/collections.cc`  
 > 依赖：`include/wedb/db.h` 的公共 KV API  
 > 目标：在 LSM 核心之上提供 **Set / List / Map** 便捷接口，不修改 WAL/SSTable/Manifest 格式。
 
@@ -156,9 +156,9 @@ db_->scan(prefix, "", [&](key, value) {
 - List 的扫描顺序由 `be64(index)` 保证是数字升序；
 - 集合名 / 字段使用长度前缀，因此不会和相邻集合名串数据。
 
-## 6. API 草案
+## 6. 公共 API
 
-建议新增：
+已新增：
 
 ```text
 include/wedb/collections.h
@@ -174,9 +174,13 @@ typedef std::function<bool(const std::string &field,
 typedef std::function<bool(uint64_t index,
                            const std::string &value)> ListScanCallback;
 
-class Collections {
+class WEDB_API Collections {
 public:
     explicit Collections(DB *db);
+    ~Collections(void);
+
+    Collections(const Collections &) = delete;
+    Collections &operator=(const Collections &) = delete;
 
     // Set
     bool set_add(const std::string &set, const std::string &member);
@@ -354,9 +358,9 @@ std::string name;
 collections.map_get("user:1", "name", &name);
 ```
 
-## 10. 测试计划
+## 10. 测试
 
-新增 `tests/collections_test.cc`：
+已新增 `tests/collections_test.cc`（9 个用例）：
 
 - Set：添加、重复添加、判断、删除、扫描、空集合、二进制成员；
 - List：连续 push、get、set、remove、空洞、size、scan、越界；
@@ -382,15 +386,18 @@ Collections 模块不提供：
 - Redis 兼容 API；
 - SortedSet（后续再单独设计）。
 
-## 12. 实现顺序
+## 12. 实现状态
 
-建议：
+已完成：
 
-1. 先实现 `include/wedb/collections.h` + `lsm/collections.cc`（只依赖公共 DB）；
-2. 加入 `tests/collections_test.cc`；
-3. 通过 `pack/pack.sh` 自动打包公共头文件（`include/wedb/*.h` 已覆盖）；
-4. 更新 `doc/api.md` 和 `pack/README.md` 的接口索引；
-5. 如果将来模块变大，再拆成独立 `libwedb_collections` 包。
+1. `include/wedb/collections.h` + `lsm/collections.cc`（只依赖公共 DB）；
+2. `tests/collections_test.cc`，覆盖 Set/List/Map、二进制、前缀隔离、重启和
+   compaction；
+3. `pack/pack.sh` 通过 `find lsm/*.cc` 和 `include/wedb/*.h` 自动纳入库包；
+4. 更新 `doc/api.md`、`README.md` 和 `pack/README.md`；
+5. 当前版本 `0.3.0`。
+
+如果将来模块变大，再拆成独立 `libwedb_collections` 包。
 
 > 这个模块不改变 LSM 核心，也不改变现有 `DB` API；它只是把常用的“复合 key 模式”固化成一套可复用、可测试的辅助接口。
 

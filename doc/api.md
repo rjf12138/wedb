@@ -1,7 +1,7 @@
-# wedb C++ API 参考（v0.2.0）
+# wedb C++ API 参考（v0.3.0）
 
-> 公共头文件：`include/wedb/db.h`、`include/wedb/options.h`、`include/wedb/export.h`  
-> 当前版本：v0.2.0  
+> 公共头文件：`include/wedb/db.h`、`include/wedb/options.h`、`include/wedb/collections.h`、`include/wedb/export.h`  
+> 当前版本：v0.3.0  
 > 目标：自用级、嵌入式、单进程 LSM KV；不是 LevelDB 的全功能兼容实现。
 
 ## 1. 安装与链接
@@ -10,7 +10,7 @@
 
 ```bash
 ./pack/pack.sh
-pm deps add wedb@0.2.0 -p my_app
+pm deps add wedb@0.3.0 -p my_app
 ```
 
 安装后：
@@ -18,6 +18,7 @@ pm deps add wedb@0.2.0 -p my_app
 ```text
 extern_inc/wedb/db.h
 extern_inc/wedb/options.h
+extern_inc/wedb/collections.h
 extern_inc/wedb/export.h
 lib/debug/libwedb.a
 lib/release/libwedb.a
@@ -276,7 +277,112 @@ const std::string &last_error_message(void) const;
 - 成功操作后错误码为 0；
 - `last_error_message()` 只在 `last_error_code() != 0` 时具有意义（成功不保证清空旧消息）。
 
-## 6. 错误码
+## 6. Collections（Set / List / Map）
+
+`include/wedb/collections.h` 在普通 KV 之上提供 Set / List / Map 辅助接口。它不修改
+WAL / SSTable / MANIFEST 格式，所有数据仍然是普通 key-value。
+
+### 6.1 生命周期与保留前缀
+
+```cpp
+wedb::DB db;
+db.open("/tmp/my_db", options);
+
+wedb::Collections collections(&db);
+```
+
+- `Collections` 不拥有 `DB`，`DB` 必须比 `Collections` 生命周期长；
+- `Collections` 不可拷贝；
+- 使用二进制保留前缀 `\x00WEDB:COL:v1:`；普通业务 key 不要以该前缀开头；
+- 同一进程内多个线程共享同一个 `Collections` 时，模块内部 `mutex_` 会串行化操作；
+- 不要用多个 `Collections` 对象同时写同一个 DB 的集合命名空间，也不要在
+  `scan` callback 中回调同一个 DB/Collections。
+
+### 6.2 接口
+
+```cpp
+typedef std::function<bool(const std::string &member)> SetScanCallback;
+typedef std::function<bool(const std::string &field,
+                           const std::string &value)> MapScanCallback;
+typedef std::function<bool(uint64_t index,
+                           const std::string &value)> ListScanCallback;
+```
+
+| 类别 | 方法 | 说明 |
+|---|---|---|
+| Set | `bool set_add(set, member)` | 添加成员，重复添加幂等 |
+| Set | `bool set_contains(set, member)` | 存在返回 `true`；不存在返回 `false` + `NotFound` |
+| Set | `bool set_remove(set, member)` | 删除成员，不存在也返回 `true` |
+| Set | `bool set_scan(set, callback)` | 扫描成员；callback 返回 `false` 提前结束 |
+| List | `bool list_push_back(list, value, uint64_t *index = nullptr)` | 追加到最大 index+1，可返回新 index |
+| List | `bool list_get(list, index, std::string *value)` | 按 index 读取；不存在 `NotFound` |
+| List | `bool list_set(list, index, value)` | 覆盖已存在的 index；不存在 `NotFound` |
+| List | `bool list_remove(list, index)` | 删除 index，不存在也返回 `true` |
+| List | `bool list_size(list, uint64_t *size)` | 统计现存元素数量（不是 max index+1） |
+| List | `bool list_scan(list, callback)` | 按 index 升序扫描，跳过空洞 |
+| Map | `bool map_put(map, field, value)` | 写入/覆盖字段 |
+| Map | `bool map_get(map, field, std::string *value)` | 读取字段；不存在 `NotFound` |
+| Map | `bool map_remove(map, field)` | 删除字段，不存在也返回 `true` |
+| Map | `bool map_scan(map, callback)` | 扫描 field/value；callback 返回 `false` 提前结束 |
+
+`Collections` 同样提供：
+
+```cpp
+int last_error_code(void) const;
+const std::string &last_error_message(void) const;
+```
+
+### 6.3 编码与扫描顺序
+
+```text
+NS = "\x00WEDB:COL:v1:"
+enc(x) = be32(x.size()) + x
+
+set_key = NS + "S" + enc(set_name) + enc(member)
+list_key = NS + "L" + enc(list_name) + be64(index)
+map_key = NS + "M" + enc(map_name) + enc(field)
+```
+
+- 集合名、成员、字段支持空字符串和任意二进制内容（包括 `\0`、`:`）；
+- 空集合名不允许，返回 `InvalidArgument`；
+- 拼接后 key 超过 65535 字节返回 `InvalidArgument`；
+- Set / Map 的扫描顺序是编码顺序（先长度、后字节），**不是字典序**；
+- List 的 `be64(index)` 保证扫描按数字升序，删除会产生空洞；
+- `list_push_back` 会先扫描当前最大 index，再写 `index+1`；不是跨 key 原子操作。
+
+### 6.4 错误与并发
+
+- 成功操作后 `last_error_code()` 为 0；
+- 不存在 / 越界读取返回 `NotFound`（202）；
+- 空名称、空 callback、空输出指针、超长 key 返回 `InvalidArgument`（203）；
+- `DB` 未打开或 `DB* == nullptr` 返回 `Internal`（207）；
+- 其余错误透传 `DB` 的 `IO` / `Corruption` / `Locked` 等错误码；
+- 模块锁只保证同一 `Collections` 对象的调用串行，不提供跨 key 事务；
+- `set_scan` / `map_scan` / `list_scan` 先收集结果，再在 DB 锁外调用用户 callback，
+  但用户 callback 仍不能回调同一个 DB/Collections。
+
+### 6.5 示例
+
+```cpp
+#include <wedb/collections.h>
+
+wedb::Collections collections(&db);
+
+collections.set_add("colors", "red");
+collections.set_add("colors", "green");
+collections.set_contains("colors", "red"); // true
+
+uint64_t index = 0;
+collections.list_push_back("tasks", "write code", &index);
+std::string task;
+collections.list_get("tasks", index, &task);
+
+collections.map_put("user:1", "name", "alice");
+std::string name;
+collections.map_get("user:1", "name", &name);
+```
+
+## 7. 错误码
 
 公共 API 通过 `last_error_code()` 返回整数错误码：
 
@@ -307,7 +413,7 @@ if (!db.get("missing", &value)) {
 
 > 当前错误码常量定义在内部 `lsm/error_code.h`，公共头文件只暴露 `last_error_code()`。后续会把错误码枚举正式加入 `include/wedb/`。
 
-## 7. 持久化与恢复
+## 8. 持久化与恢复
 
 写路径：
 
@@ -328,7 +434,7 @@ Put/Delete
 - 启动时重放 WAL、加载 MANIFEST、清理临时文件；
 - `close()` 不强制 flush；下次 `open()` 重放 WAL。
 
-## 8. 并发与进程模型
+## 9. 并发与进程模型
 
 - 单进程：`LOCK` 是独占锁，第二个进程 `open()` 返回 `Locked`；
 - 单个 DB 实例内部使用互斥锁，所有 API 串行执行；
@@ -336,7 +442,7 @@ Put/Delete
 - 不要从 `scan` callback 中重新调用同一个 DB；
 - 不保证多线程高并发性能，但基本 API 调用是串行安全的。
 
-## 9. 数据目录
+## 10. 数据目录
 
 ```text
 <db_dir>/
@@ -348,12 +454,13 @@ Put/Delete
 └── ...
 ```
 
-## 10. 公共头文件与库
+## 11. 公共头文件与库
 
 ```text
 include/wedb/
 ├── db.h          # DB
 ├── options.h     # DBOptions / ScanCallback
+├── collections.h # Collections（Set / List / Map）
 └── export.h      # WEDB_API
 
 lib/
@@ -361,9 +468,9 @@ lib/
 └── release/libwedb.a
 ```
 
-版本：`0.2.0`，对应 `VERSION` 和 `doc/CHANGELOG.md`。
+版本：`0.3.0`，对应 `VERSION` 和 `doc/CHANGELOG.md`。
 
-## 11. 限制
+## 12. 限制
 
 - 单进程、单写锁，无后台线程；
 - 无 Snapshot / WriteBatch / Block Cache / 压缩；
@@ -372,11 +479,11 @@ lib/
 - 公共 API 目前是 `bool + last_error_code`，还不是 LevelDB 的 `Status + Slice`；
 - 生产级关键数据请使用 LevelDB/RocksDB。
 
-## 12. 相关文档
+## 13. 相关文档
 
 - `README.md`：构建、CLI、发布
 - `doc/design.md`：设计与实现
-- `doc/collections.md`：Set / List / Map 辅助模块设计（草案）
+- `doc/collections.md`：Set / List / Map 辅助模块设计
 - `doc/leveldb-tech-summary.md`：LevelDB 技术全景
 - `doc/CHANGELOG.md`：版本历史
 - `doc/TODO.md`：后续计划

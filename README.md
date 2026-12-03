@@ -1,6 +1,6 @@
 # wedb
 
-当前版本：**v0.2.0**（库化版本）
+当前版本：**v0.3.0**（库化 + Collections）
 
 一个自用级、LevelDB 风格的 LSM KV 数据库，使用 C++14 实现。  
 提供 `libwedb.a` 静态库、公共头文件和示例 CLI。
@@ -8,7 +8,7 @@
 文档：
 
 - [`doc/api.md`](doc/api.md)：C++ 接口参考
-- [`doc/collections.md`](doc/collections.md)：Set / List / Map 辅助模块设计（草案）
+- [`doc/collections.md`](doc/collections.md)：Set / List / Map 辅助模块
 - [`doc/design.md`](doc/design.md)：项目设计与实现说明
 - [`doc/leveldb-tech-summary.md`](doc/leveldb-tech-summary.md)：LevelDB 技术全景总结
 - [`doc/leveldb-handbook.tar.gz`](doc/leveldb-handbook.tar.gz)：LevelDB 手册（解压查看）
@@ -25,7 +25,8 @@
 - `MANIFEST` 文件列表与启动恢复
 - 整层合并 compaction，L5 丢弃 tombstone
 - 单进程、单写锁、同步 flush/compaction
-- gtest 单元测试：Entry / Bloom / MemTable / WAL / SSTable / DB
+- `Collections`（Set / List / Map）可选的复合 key 辅助 API
+- gtest 单元测试：Entry / Bloom / MemTable / WAL / SSTable / DB / Collections
 - 自带 release 脚本，生成可分发归档
 
 ## 依赖
@@ -58,6 +59,7 @@ output/debug/bin/memtable_test
 output/debug/bin/wal_test
 output/debug/bin/sstable_test
 output/debug/bin/db_test
+output/debug/bin/collections_test
 ```
 
 ## CLI
@@ -76,14 +78,15 @@ output/debug/bin/db_test
 ./pack/pack.sh
 
 # 在其他 PM 项目中安装
-pm deps add wedb@0.2.0 -p my_app
+pm deps add wedb@0.3.0 -p my_app
 ```
 
 安装后：
 
 - 头文件：`extern_inc/wedb/*.h`
 - 库：`lib/debug/libwedb.a` / `lib/release/libwedb.a`
-- 使用时 `#include <wedb/db.h>`，链接库名 `wedb`（PM 会自动处理依赖库）。
+- 使用时 `#include <wedb/db.h>`，链接库名 `wedb`（PM 会自动处理依赖库）；
+- Set / List / Map 使用 `#include <wedb/collections.h>`。
 
 ## C++ API
 
@@ -110,6 +113,35 @@ db.flush();
 db.compact();
 db.close();
 ```
+
+## Collections（Set / List / Map）
+
+`Collections` 是建立在普通 KV 之上的辅助模块，不修改 LSM 文件格式：
+
+```cpp
+#include <wedb/collections.h>
+
+wedb::Collections collections(&db);
+
+collections.set_add("colors", "red");
+collections.set_add("colors", "green");
+collections.set_contains("colors", "red"); // true
+
+uint64_t index = 0;
+collections.list_push_back("tasks", "write code", &index);
+std::string task;
+collections.list_get("tasks", index, &task);
+
+collections.map_put("user:1", "name", "alice");
+std::string name;
+collections.map_get("user:1", "name", &name);
+```
+
+- Set / Map 扫描顺序是编码顺序（先长度、后字节），不是字典序；
+- List 的 index 使用 `be64` 编码，扫描按数字升序，删除会产生空洞；
+- `list_push_back` 是“扫描最大 index + 写入 index+1”，不是跨 key 事务；
+- `Collections` 不拥有 `DB`，`DB` 必须比它生命周期长；
+- 详细编码与错误语义见 [`doc/collections.md`](doc/collections.md)。
 
 ## 数据目录与持久化
 
@@ -154,12 +186,13 @@ Put/Delete
 ./output/debug/bin/wal_test
 ./output/debug/bin/sstable_test
 ./output/debug/bin/db_test
+./output/debug/bin/collections_test
 ```
 
 ## 发布
 
 ```bash
-# 生成 dist/wedb-0.2.0-linux-x86_64.tar.gz + .sha256
+# 生成 dist/wedb-0.3.0-linux-x86_64.tar.gz + .sha256
 ./scripts/release.sh
 ```
 
@@ -168,9 +201,9 @@ Put/Delete
 - release 二进制 `wedb`
 - `include/wedb/*.h` 公共头文件
 - `lib/debug/libwedb.a`、`lib/release/libwedb.a`
-- `wedb-0.2.0.pm` 库包（如果本地仓库已生成）
+- `wedb-0.3.0.pm` 库包（如果本地仓库已生成）
 - `README.md` / `CHANGELOG.md` / `TODO.md` / `VERSION`
-- `doc/design.md` / `doc/leveldb-tech-summary.md`
+- `doc/design.md` / `doc/collections.md` / `doc/leveldb-tech-summary.md`
 
 ## 目录结构
 

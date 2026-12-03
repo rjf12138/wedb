@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.0] - 2026-12-03
+
+Collections 辅助模块：在普通 KV 之上提供 Set / List / Map，不改变 LSM 文件格式。
+
+### Added
+
+- 公共头文件 `include/wedb/collections.h`，实现 `lsm/collections.cc`。
+- `Collections` API：
+  - Set：`set_add` / `set_contains` / `set_remove` / `set_scan`；
+  - List：`list_push_back` / `list_get` / `list_set` / `list_remove` /
+    `list_size` / `list_scan`；
+  - Map：`map_put` / `map_get` / `map_remove` / `map_scan`。
+- 二进制安全的复合 key：`NS + kind + be32(len)+name + ...`，保留前缀
+  `\x00WEDB:COL:v1:`。
+- List 使用 `be64(index)` 编码，扫描按数字升序；删除产生空洞。
+- `tests/collections_test.cc`：Set / List / Map、二进制成员、前缀隔离、扫描提前结束、
+  flush/compaction、重启恢复、非法参数和未打开 DB。
+- `doc/api.md` 增加 Collections 章节。
+
+### Changed
+
+- 公共头文件增加 `collections.h`；发布包同时包含 `libwedb.a` 和 Collections API。
+- 版本升到 `0.3.0`。
+
+### Notes
+
+- `Collections` 不拥有 `DB`，`DB` 生命周期必须更长。
+- Set/Map 扫描顺序由长度前缀编码决定，不是字典序；List 按 index 升序。
+- `list_push_back` 是“扫描最大 index + 写 index+1”，不是跨 key 原子操作。
+- 不提供跨 key 事务、TTL、SortedSet 或集合级删除 API。
+
 ## [0.2.0] - 2026-11-25
 
 库化版本：wedb 从 CLI 工程升级为可被外部项目链接的静态库。
@@ -58,5 +89,6 @@
 - 未跑 ASAN/UBSAN、大规模 fuzz 和生产级性能基准。
 - 适合自用、工具、离线批处理和小数据量场景。
 
+[0.3.0]: https://github.com/rjf12138/wedb/releases/tag/v0.3.0
 [0.2.0]: https://github.com/rjf12138/wedb/releases/tag/v0.2.0
 [0.1.0]: https://github.com/rjf12138/wedb/releases/tag/v0.1.0
