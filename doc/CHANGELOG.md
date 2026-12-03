@@ -35,7 +35,7 @@
 - 单进程、单写锁、同步 flush/compaction。
 - CLI：`wedb <db_dir> put|get|del|scan`。
 - 测试：Entry / Bloom / MemTable / WAL / SSTable / DB。
-- 文档：`doc/design.md`、`doc/leveldb-tech-summary.md`、`README.md`、`TODO.md`。
+- 文档：`doc/design.md`、`doc/leveldb-tech-summary.md`、`doc/api.md`、`README.md`、`doc/TODO.md`。
 
 ### Fixed
 

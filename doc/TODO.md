@@ -49,7 +49,7 @@
 
 ## P3：研究与可选
 
-- [ ] 用 wait-free / lock-free 哈希表论文（`doc/Dynamic-Sized-Nonblocking-Hash-Tables.pdf`）实现并发 Block Cache / 内存索引。
+- [ ] 参考 wait-free / lock-free 哈希表论文，实现并发 Block Cache / 内存索引（历史笔记可在 git 历史中查看）。
 - [ ] B+ 树引擎（与 LSM 并列的独立存储引擎，不混入当前代码）。
 - [ ] 自定义内存分配器 / arena，降低 MemTable 和 SSTable 构建的内存碎片。
 - [ ] 更深入的崩溃一致性验证（kill -9、断电模拟、文件系统错误注入）。

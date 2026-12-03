@@ -7,7 +7,7 @@
 > 关联材料：
 > - `doc/leveldb-tech-summary.md`：LevelDB 技术全景总结
 > - `doc/leveldb-handbook.tar.gz`：LevelDB 原理手册（解压查看）
-> - `doc/leveldb_note.txt`、`doc/Dynamic-Sized-Nonblocking-Hash-Tables.pdf`：并发哈希表/无锁数据结构笔记（暂不进入主路径）
+> - 早期并发哈希表研究笔记已从工作区移除，可在 git 历史中查看
 
 ---
 
@@ -39,7 +39,7 @@ Iterator / Scan
 
 > Cache、Benchmark、Snapshot 等属于 v1 之后的优化，不进入当前主线。
 
-**关于论文**：`doc/leveldb_note.txt` 和 `Dynamic-Sized-Nonblocking-Hash-Tables.pdf` 讨论的是 wait-free/lock-free 哈希集合，适合后续做并发缓存或索引优化；它们不是 LSM 的核心算法，不应阻塞 WAL、SSTable、Manifest、Compaction 的实现。
+**关于并发哈希表论文**：wait-free/lock-free 哈希集合适合后续做并发缓存或索引优化；它们不是 LSM 的核心算法，不应阻塞 WAL、SSTable、Manifest、Compaction 的实现。相关历史笔记已从工作区移除，可在 git 历史中查看。
 
 ---
 
@@ -924,8 +924,7 @@ tests/
 
 需要特别说明：
 
-- `doc/leveldb_note.txt` 是 **wait-free 哈希集合** 的论文笔记；
-- `doc/Dynamic-Sized-Nonblocking-Hash-Tables.pdf` 是 **动态大小非阻塞哈希表** 论文；
+- wait-free 哈希集合/动态大小非阻塞哈希表属于并发数据结构研究；
 - 它们研究的是并发哈希表/集合的 wait-free/lock-free 算法，适合：
   - 并发 Block Cache；
   - 内存索引；
@@ -1149,9 +1148,7 @@ pm deps list wedb             # 查看依赖
 
 - `doc/leveldb-handbook.tar.gz`：LevelDB 基本概念、读写、日志、MemTable、SSTable、Cache、Bloom、Compaction、Version（解压查看）。
 - `doc/leveldb-tech-summary.md`：LevelDB 技术全景总结（本文档的扩展阅读）。
-- 早期 `currnet_doc.txt`、`技术选型.txt` 已从工作区移除，可在 git 历史中查看。
-- `doc/leveldb_note.txt`：wait-free 哈希集合论文笔记（后续并发缓存参考）。
-- `doc/Dynamic-Sized-Nonblocking-Hash-Tables.pdf`：动态大小非阻塞哈希表论文（后续并发缓存参考）。
+- 早期设计草稿和并发哈希表研究笔记已从工作区移除，可在 git 历史中查看。
 
 ## 附录 C：文档维护规则
 
