@@ -3,6 +3,37 @@
 > 当前版本：v0.2.0  
 > 原则：先正确性，再性能；不做未验证的优化；保持单进程/单写锁的简单模型，除非基准测试证明必须改。
 
+## 当前优先级建议（v0.2.x）
+
+### 现在就值得做
+
+1. **ASAN/UBSAN + CI**：成本低、收益高，先把越界/UB/回归问题挡住。
+2. **TableReader 损坏传播到 Scan/Compaction**：当前点查会报 `Corruption`，但扫描/合并仍可能静默跳过损坏文件。
+3. **孤儿 SSTable 清理 + MANIFEST 备份/恢复**：数据安全相关，属于“出事时能不能救回来”的能力。
+4. **边界/崩溃测试**：DB 层 key/value 边界、compaction 全 tombstone/空输出、WAL/SSTable/MANIFEST 故障注入。
+5. **基准测试框架**：先测顺序写、随机写、随机读、Scan 和 compaction 停顿，再决定优化什么。
+6. **公共 `include/wedb/error.h`**：让库使用者不必记数字错误码，API 更完整。
+
+### 等基准测试/真实使用证明需要再做
+
+- WriteBatch + group commit
+- LRU Block Cache / Table Cache
+- 后台 flush/compaction + 写限流
+- 压缩、restart point、前缀压缩、每 block Bloom
+- leveled compaction / 更复杂的 compaction picker
+- Snapshot / MVCC / ReadOptions
+- C API / pkg-config / CMake package config
+- 备份/repair 工具、统计信息
+
+### 暂不做
+
+- B+ 树引擎、wait-free/lock-free 缓存、列族、远端包仓库、跨平台。
+- 与 LevelDB 文件格式/API 完全兼容。
+- 多进程共享同一个 DB。
+
+> 原则：当前版本的短板主要是“故障场景的测试和恢复能力”，不是功能数量；先把正确性打牢，再按基准数据做性能。
+
+
 ## P0：正确性与稳定性
 
 - [ ] 为 `ds::SkipList` 增加 `lower_bound`，让 `MemTableIterator::seek` 不再从 `begin()` 线性扫描。
