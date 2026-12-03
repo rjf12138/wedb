@@ -10,9 +10,9 @@
 - [`doc/design.md`](doc/design.md)：项目设计与实现说明
 - [`doc/leveldb-tech-summary.md`](doc/leveldb-tech-summary.md)：LevelDB 技术全景总结
 - [`doc/leveldb-handbook.tar.gz`](doc/leveldb-handbook.tar.gz)：LevelDB 手册（解压查看）
-- [`CHANGELOG.md`](CHANGELOG.md)：版本记录
-- [`TODO.md`](TODO.md)：后续事项与优先级
-- [`VERSION`](VERSION)：当前版本号
+- [`doc/CHANGELOG.md`](doc/CHANGELOG.md)：版本记录
+- [`doc/TODO.md`](doc/TODO.md)：后续事项与优先级
+- [`VERSION`](VERSION)：当前版本号（构建/打包脚本读取）
 
 ## 特性
 
@@ -179,13 +179,11 @@ wedb/
 ├── main/          # CLI 入口
 ├── tests/         # gtest 测试
 ├── pack/          # libwedb 打包脚本和 manifest
-├── doc/           # 设计、LevelDB 总结、参考资料（handbook 为 tar.gz）
+├── doc/           # 设计、LevelDB 总结、CHANGELOG、TODO、参考资料
 ├── scripts/       # release 等脚本
 ├── .pmconfig/     # PM 项目配置
 ├── README.md
-├── CHANGELOG.md
-├── TODO.md
-└── VERSION
+└── VERSION        # 构建/打包脚本读取
 ```
 
 ## 限制

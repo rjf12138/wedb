@@ -932,5 +932,5 @@ WAL + MemTable(SkipList) + SSTable
 - **决定性能和正确性的难点**：InternalKey/sequence、compaction、Version/Manifest、崩溃恢复；
 - **决定生产能力的工程点**：cache、bloom、group commit、write stall、repair、metrics。
 
-wedb v0.1.0 完成了第一层“可用内核”的自用简化版；后续按 `TODO.md` 逐步补齐性能、快照、缓存、leveled compaction 和工程化能力。
+wedb v0.1.0 完成了第一层“可用内核”的自用简化版；后续按 `doc/TODO.md` 逐步补齐性能、快照、缓存、leveled compaction 和工程化能力。
 
