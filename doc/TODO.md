@@ -40,7 +40,7 @@
 - [ ] `Get` / `Scan` 的 `ReadOptions`（校验开关、缓存开关、快照）。
 - [ ] 备份 / checkpoint / repair 工具。
 - [ ] 统计信息：读写次数、Bloom 命中率、cache 命中率、每层文件数/字节数、compaction 次数。
-- [ ] 更完整的错误码与错误消息；可选引入 `Status`。
+- [ ] 将错误码枚举加入公共 `include/wedb/error.h`；可选引入 `Status`。
 - [ ] 配置校验与 TUI/CLI 配置管理。
 - [ ] C API / 安装脚本 / pkg-config / CMake package config。
 - [ ] 跨平台（至少 Linux；Windows/macOS 另行评估）。

@@ -7,6 +7,7 @@
 
 文档：
 
+- [`doc/api.md`](doc/api.md)：C++ 接口参考
 - [`doc/design.md`](doc/design.md)：项目设计与实现说明
 - [`doc/leveldb-tech-summary.md`](doc/leveldb-tech-summary.md)：LevelDB 技术全景总结
 - [`doc/leveldb-handbook.tar.gz`](doc/leveldb-handbook.tar.gz)：LevelDB 手册（解压查看）

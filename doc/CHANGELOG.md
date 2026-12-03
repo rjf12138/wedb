@@ -7,6 +7,7 @@
 ### Added
 
 - 公共 API：`include/wedb/db.h`、`options.h`、`export.h`。
+- 接口文档：`doc/api.md`。
 - Pimpl：公共 `wedb::DB` 隐藏 `DBImpl` 和全部内部头文件。
 - `pack/pack.sh`：编译 `libwedb.a`（debug/release）、打包公共头文件并发布 PM 包。
 - 库包依赖：`algorithm 0.1.1`、`basic 0.1.1`、`data_structure 0.1.2`。
