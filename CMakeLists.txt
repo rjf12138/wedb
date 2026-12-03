@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-project(wedb VERSION 0.1.0 LANGUAGES CXX)
+project(wedb VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,19 +9,20 @@ set(CMAKE_DEBUG_POSTFIX d)
 
 # Compiler flags
 set(CXX_FLAGS
-    -O3
+    -g
+    -ggdb
     -DCHECK_PTHREAD_RETURN_VALUE
     -D_FILE_OFFSET_BITS=64
     -march=native
     -rdynamic
-    -O2 -Wall
-    -DNDEBUG
+    -O0 -Wall
+    -DDEBUG
 )
 string(REPLACE ";" " " CMAKE_CXX_FLAGS "${CXX_FLAGS}")
 
 # Output directories
-set(EXECUTABLE_OUTPUT_PATH ${CMAKE_SOURCE_DIR}/output/release/bin)
-set(LIBRARY_OUTPUT_PATH ${CMAKE_SOURCE_DIR}/output/release/lib)
+set(EXECUTABLE_OUTPUT_PATH ${CMAKE_SOURCE_DIR}/output/debug/bin)
+set(LIBRARY_OUTPUT_PATH ${CMAKE_SOURCE_DIR}/output/debug/lib)
 
 # Source files
 file(GLOB_RECURSE SRC_FILES
@@ -32,11 +33,12 @@ file(GLOB_RECURSE SRC_FILES
 )
 
 # Include directories
+include_directories(${CMAKE_SOURCE_DIR}/include)
 include_directories(${CMAKE_SOURCE_DIR}/extern_inc)
 include_directories(${CMAKE_SOURCE_DIR}/lsm)
 
 # Link directories
-link_directories(${CMAKE_SOURCE_DIR}/lib/release)
+link_directories(${CMAKE_SOURCE_DIR}/lib/debug)
 
 # Build targets
 add_executable(wedb
@@ -75,30 +77,37 @@ add_executable(db_test
 )
 
 # Include dirs for target wedb
+target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Include dirs for target entry_test
+target_include_directories(entry_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(entry_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(entry_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Include dirs for target bloom_test
+target_include_directories(bloom_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(bloom_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(bloom_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Include dirs for target memtable_test
+target_include_directories(memtable_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(memtable_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(memtable_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Include dirs for target wal_test
+target_include_directories(wal_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(wal_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(wal_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Include dirs for target sstable_test
+target_include_directories(sstable_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(sstable_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(sstable_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Include dirs for target db_test
+target_include_directories(db_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(db_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(db_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 

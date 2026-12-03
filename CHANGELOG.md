@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0] - 2026-11-25
+
+库化版本：wedb 从 CLI 工程升级为可被外部项目链接的静态库。
+
+### Added
+
+- 公共 API：`include/wedb/db.h`、`options.h`、`export.h`。
+- Pimpl：公共 `wedb::DB` 隐藏 `DBImpl` 和全部内部头文件。
+- `pack/pack.sh`：编译 `libwedb.a`（debug/release）、打包公共头文件并发布 PM 包。
+- 库包依赖：`algorithm 0.1.1`、`basic 0.1.1`、`data_structure 0.1.2`。
+- `libwedb.a` release 归档。
+
+### Changed
+
+- 公共 API 只暴露 `DB`、`DBOptions`、`ScanCallback`，不再暴露 MemTable/SSTable/Version/WAL。
+- CLI/tests 改为 `#include <wedb/db.h>`。
+- `.pmconfig` 增加 `include/` 头文件目录。
+- 版本升到 `0.2.0`。
+
 ## [0.1.0] - 2026-11-25
 
 首个对外版本（self-use LSM KV）。
@@ -38,4 +57,5 @@
 - 未跑 ASAN/UBSAN、大规模 fuzz 和生产级性能基准。
 - 适合自用、工具、离线批处理和小数据量场景。
 
+[0.2.0]: https://github.com/rjf12138/wedb/releases/tag/v0.2.0
 [0.1.0]: https://github.com/rjf12138/wedb/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 {
   "name": "wedb",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "path": "/home/ruanjian/workspace/project/wedb",
   "uuid": "461b229f-552d-4582-88cd-d561f3ac1678",
   "build_system": "cmake",
@@ -10,12 +10,14 @@
   "source_dirs": [
     "lsm"
   ],
-  "include_dirs": [],
+  "include_dirs": [
+    "include"
+  ],
   "extern_inc_dir": "extern_inc",
   "lib_dir": "lib",
   "output_dir": "output",
   "main_file": "wedb_main.cc",
-  "build_mode": "release",
+  "build_mode": "debug",
   "generate_type": "executable",
   "dependencies": [
     {

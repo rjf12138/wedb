@@ -19,12 +19,22 @@ if [ ! -x "$ROOT/output/release/bin/wedb" ]; then
     exit 1
 fi
 
+echo "==> building library package"
+"$ROOT/pack/pack.sh" -f
+
 echo "==> packaging $PKG_NAME"
 rm -rf "$PKG_DIR"
-mkdir -p "$PKG_DIR/doc"
+mkdir -p "$PKG_DIR/doc" "$PKG_DIR/include" "$PKG_DIR/lib/debug" "$PKG_DIR/lib/release"
 cp "$ROOT/output/release/bin/wedb" "$PKG_DIR/"
+mkdir -p "$PKG_DIR/include/wedb"
+cp "$ROOT"/pack/build/wedb/include/*.h "$PKG_DIR/include/wedb/"
+cp "$ROOT/pack/build/wedb/lib/debug/libwedb.a" "$PKG_DIR/lib/debug/"
+cp "$ROOT/pack/build/wedb/lib/release/libwedb.a" "$PKG_DIR/lib/release/"
 cp "$ROOT/README.md" "$ROOT/CHANGELOG.md" "$ROOT/TODO.md" "$ROOT/VERSION" "$PKG_DIR/"
 cp "$ROOT/doc/design.md" "$ROOT/doc/leveldb-tech-summary.md" "$PKG_DIR/doc/"
+if [ -f "$HOME/.project_manager/repo/wedb-${VERSION}.pm" ]; then
+    cp "$HOME/.project_manager/repo/wedb-${VERSION}.pm" "$PKG_DIR/"
+fi
 
 ARCHIVE="$DIST_DIR/${PKG_NAME}.tar.gz"
 rm -f "$ARCHIVE" "$ARCHIVE.sha256"

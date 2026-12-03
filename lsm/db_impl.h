@@ -1,5 +1,5 @@
-#ifndef __WEDB_DB_H__
-#define __WEDB_DB_H__
+#ifndef __WEDB_DB_IMPL_H__
+#define __WEDB_DB_IMPL_H__
 
 #include "manifest.h"
 #include "memtable.h"
@@ -8,12 +8,11 @@
 #include "version.h"
 #include "wal.h"
 
-#include "basic/byte_buffer.h"
 #include "basic/err_handle.h"
+#include "wedb/options.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -22,42 +21,18 @@
 
 namespace wedb {
 
-struct DBOptions {
-    bool create_if_missing;
-    bool error_if_exists;
-    bool sync;
-    size_t write_buffer_size;
-    size_t block_size;
-    uint32_t bits_per_key;
-    size_t compaction_trigger;
-    int num_levels;
-
-    DBOptions(void)
-    : create_if_missing(true),
-      error_if_exists(false),
-      sync(false),
-      write_buffer_size(5 * 1024 * 1024),
-      block_size(4096),
-      bits_per_key(10),
-      compaction_trigger(4),
-      num_levels(6) {}
-};
-
-typedef std::function<bool(const std::string &key, const std::string &value)> ScanCallback;
-
-class DB : public basic::ErrHandle {
+// 内部实现。公共接口是 include/wedb/db.h 中的 wedb::DB（Pimpl）。
+class DBImpl : public basic::ErrHandle {
 public:
-    DB(void);
-    virtual ~DB(void);
+    DBImpl(void);
+    virtual ~DBImpl(void);
 
     bool open(const std::string &path, const DBOptions &options = DBOptions());
     bool close(void);
     bool is_open(void) const { return opened_; }
 
     bool put(const std::string &key, const std::string &value, bool sync = false);
-    bool put_buffer(const std::string &key, const basic::ByteBuffer &value, bool sync = false);
     bool get(const std::string &key, std::string *value);
-    bool get_buffer(const std::string &key, basic::ByteBuffer *value);
     bool remove(const std::string &key, bool sync = false);
     bool scan(const std::string &start_key, const std::string &end_key,
               const ScanCallback &callback);
@@ -68,8 +43,8 @@ public:
     const std::string &last_error_message(void) const { return last_error_; }
 
 private:
-    DB(const DB &);
-    DB &operator=(const DB &);
+    DBImpl(const DBImpl &);
+    DBImpl &operator=(const DBImpl &);
 
     bool fail(int code, const std::string &message);
 

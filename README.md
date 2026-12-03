@@ -1,8 +1,9 @@
 # wedb
 
-当前版本：**v0.1.0**（首个对外版本）
+当前版本：**v0.2.0**（库化版本）
 
-一个自用级、LevelDB 风格的 LSM KV 数据库，使用 C++14 实现。
+一个自用级、LevelDB 风格的 LSM KV 数据库，使用 C++14 实现。  
+提供 `libwedb.a` 静态库、公共头文件和示例 CLI。
 
 文档：
 
@@ -59,10 +60,26 @@ output/debug/bin/db_test
 ./output/debug/bin/wedb /tmp/wedb_demo del name
 ```
 
+## 作为库使用
+
+```bash
+# 编译并发布库包到 pm 本地仓库
+./pack/pack.sh
+
+# 在其他 PM 项目中安装
+pm deps add wedb@0.2.0 -p my_app
+```
+
+安装后：
+
+- 头文件：`extern_inc/wedb/*.h`
+- 库：`lib/debug/libwedb.a` / `lib/release/libwedb.a`
+- 使用时 `#include <wedb/db.h>`，链接库名 `wedb`（PM 会自动处理依赖库）。
+
 ## C++ API
 
 ```cpp
-#include "db.h"
+#include <wedb/db.h>
 
 wedb::DB db;
 wedb::DBOptions options;   // create_if_missing / sync / write_buffer_size / ...
@@ -133,13 +150,16 @@ Put/Delete
 ## 发布
 
 ```bash
-# 生成 dist/wedb-0.1.0-linux-x86_64.tar.gz + .sha256
+# 生成 dist/wedb-0.2.0-linux-x86_64.tar.gz + .sha256
 ./scripts/release.sh
 ```
 
 发布归档包含：
 
 - release 二进制 `wedb`
+- `include/wedb/*.h` 公共头文件
+- `lib/debug/libwedb.a`、`lib/release/libwedb.a`
+- `wedb-0.2.0.pm` 库包（如果本地仓库已生成）
 - `README.md` / `CHANGELOG.md` / `TODO.md` / `VERSION`
 - `doc/design.md` / `doc/leveldb-tech-summary.md`
 
@@ -147,9 +167,11 @@ Put/Delete
 
 ```text
 wedb/
-├── lsm/           # 存储引擎实现
+├── include/wedb/  # 公共头文件
+├── lsm/           # 存储引擎实现（内部）
 ├── main/          # CLI 入口
 ├── tests/         # gtest 测试
+├── pack/          # libwedb 打包脚本和 manifest
 ├── doc/           # 设计、LevelDB 总结、参考资料
 ├── legacy/        # 早期实验代码（不参与构建）
 ├── scripts/       # release 等脚本

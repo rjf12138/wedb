@@ -101,7 +101,8 @@ v1 做到以下几点即可认为“能用”：
 | MemTable | ✅ 已实现 | `lsm/memtable.*`，`ds::SkipList`（data_structure 0.1.2）+ seq |
 | SSTable | ✅ 已实现 | `lsm/block.*`、`table_builder.*`、`table_reader.*` |
 | Manifest/Version | ✅ 已实现 | `lsm/manifest.*`、`version.*` |
-| DB API | ✅ 已实现 | `lsm/db.*`，Put/Get/Delete/Scan/Flush/Compact |
+| DB API | ✅ 已实现 | 公共 `include/wedb/db.h` + 内部 `lsm/db_impl.*`，Put/Get/Delete/Scan/Flush/Compact |
+| 库化 | ✅ 已实现 | `libwedb.a` + `pack/pack.sh` + PM 包 `wedb-0.2.0.pm` |
 | Compaction | ✅ 已实现 | 整层合并、L5 丢弃 tombstone |
 | 测试 | ✅ 已补齐 | entry/bloom/wal/sstable/db 五组 gtest |
 | CLI | ✅ 已实现 | `main/wedb_main.cc` |
@@ -261,9 +262,7 @@ public:
     bool close(void);
 
     bool put(const std::string &key, const std::string &value, bool sync = false);
-    bool put_buffer(const std::string &key, const basic::ByteBuffer &value, bool sync = false);
     bool get(const std::string &key, std::string *value);
-    bool get_buffer(const std::string &key, basic::ByteBuffer *value);
     bool remove(const std::string &key, bool sync = false);
     bool scan(const std::string &start, const std::string &end,
               const std::function<bool(const std::string &, const std::string &)> &callback);
@@ -641,25 +640,39 @@ Idle → Compacting → Idle
 
 ## 7. 模块划分与代码结构
 
-建议把 `lsm/` 拆成以下文件（名字可按习惯调整，但职责要分离）：
+公共 API 与内部实现分离：
 
 ```text
-lsm/
+include/wedb/
+├── db.h                  # 公共 DB（Pimpl）
+├── options.h             # DBOptions / ScanCallback
+└── export.h              # WEDB_API
+
+lsm/                      # 内部实现，不安装给消费者
 ├── coding.h/.cc          # 小端读写、长度编码、CRC 辅助
 ├── comparator.h/.cc      # BytewiseComparator
-├── entry.h/.cc           # Entry 结构 + 序列化/反序列化（替代 memory_db.*）
+├── entry.h/.cc           # Entry 结构 + 序列化/反序列化
 ├── bloom_filter.h/.cc    # 动态 BloomFilter + 序列化
 ├── memtable.h/.cc        # MemTable（ds::SkipList）、内存统计
 ├── wal.h/.cc             # LogWriter / LogReader
-├── block_builder.h/.cc   # data block 构建
-├── block_reader.h/.cc    # data block 解析
+├── block.h/.cc           # data block 构建/解析
 ├── table_builder.h/.cc   # SSTable 写入（data/filter/index/footer）
 ├── table_reader.h/.cc    # SSTable 读取、Get、Iterator
 ├── version.h/.cc         # FileMetaData / Version / 层级
 ├── manifest.h/.cc        # MANIFEST 读写、原子替换
-├── db.h/.cc              # DB 实现：写路径、读路径、flush、compaction、recovery
+├── db_impl.h/.cc         # 内部 DBImpl：写/读/flush/compaction/recovery
+├── db.cc                 # 公共 DB -> DBImpl 的 Pimpl 转发
 ├── iterator.h/.cc        # 归并迭代器
 └── env.h/.cc             # 文件/目录/fsync 抽象（POSIX 实现）
+```
+
+库包：
+
+```text
+pack/
+├── pack.sh               # 编译 libwedb.a + 打包公共头文件
+├── manifest.json         # PM 包元数据
+└── README.md
 ```
 
 测试入口：
@@ -1068,9 +1081,12 @@ tests/
 - [x] 实现 `Version` / `Manifest`（行式文本、原子替换）。
 - [x] 实现 `DB`：Put/Get/Delete/Scan/Flush/Compact、恢复、LOCK。
 - [x] 实现整层合并 compaction，L5 丢弃 tombstone。
-- [x] 添加 `entry_test` / `bloom_test` / `wal_test` / `sstable_test` / `db_test`。
+- [x] 添加 `entry_test` / `bloom_test` / `memtable_test` / `wal_test` / `sstable_test` / `db_test`。
 - [x] 添加 `main/wedb_main.cc` CLI。
 - [x] 修复并升级 `data_structure 0.1.2`，MemTable 改用 `ds::SkipList`；更新 `.pmconfig/config.json` targets。
+- [x] 抽取公共 `include/wedb/` API，DB 改为 Pimpl，隐藏 DBImpl/内部头文件。
+- [x] 新增 `pack/pack.sh`，生成 `libwedb.a` 和 PM 包 `wedb-0.2.0.pm`。
+- [x] CLI/tests 改为 `#include <wedb/db.h>`；新增独立 consumer 项目验证库包可用。
 
 ### 12.2 后续可选
 
