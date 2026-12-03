@@ -25,6 +25,7 @@ public:
     void next(void) override;
     bool valid(void) const override { return valid_; }
     const Entry &entry(void) const override { return current_; }
+    bool corrupted(void) const override;
 
 private:
     bool load_block(size_t block_index);
@@ -37,6 +38,7 @@ private:
     std::vector<Entry> entries_;
     Entry current_;
     bool valid_;
+    bool corrupted_;
 };
 
 class TableReader {

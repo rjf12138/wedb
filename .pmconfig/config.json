@@ -1,6 +1,6 @@
 {
   "name": "wedb",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "path": "/home/ruanjian/workspace/project/wedb",
   "uuid": "461b229f-552d-4582-88cd-d561f3ac1678",
   "build_system": "cmake",
@@ -75,6 +75,13 @@
       ]
     },
     {
+      "name": "wedb_diag",
+      "type": "executable",
+      "source_files": [
+        "main/wedb_diag.cc"
+      ]
+    },
+    {
       "name": "entry_test",
       "type": "executable",
       "source_files": [
@@ -121,6 +128,13 @@
       "type": "executable",
       "source_files": [
         "tests/collections_test.cc"
+      ]
+    },
+    {
+      "name": "db_stability_test",
+      "type": "executable",
+      "source_files": [
+        "tests/db_stability_test.cc"
       ]
     }
   ]

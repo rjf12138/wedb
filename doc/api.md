@@ -1,7 +1,7 @@
-# wedb C++ API 参考（v0.3.0）
+# wedb C++ API 参考（v0.3.1）
 
-> 公共头文件：`include/wedb/db.h`、`include/wedb/options.h`、`include/wedb/collections.h`、`include/wedb/export.h`  
-> 当前版本：v0.3.0  
+> 公共头文件：`include/wedb/db.h`、`include/wedb/options.h`、`include/wedb/collections.h`、`include/wedb/error.h`、`include/wedb/export.h`  
+> 当前版本：v0.3.1  
 > 目标：自用级、嵌入式、单进程 LSM KV；不是 LevelDB 的全功能兼容实现。
 
 ## 1. 安装与链接
@@ -10,7 +10,7 @@
 
 ```bash
 ./pack/pack.sh
-pm deps add wedb@0.3.0 -p my_app
+pm deps add wedb@0.3.1 -p my_app
 ```
 
 安装后：
@@ -19,6 +19,7 @@ pm deps add wedb@0.3.0 -p my_app
 extern_inc/wedb/db.h
 extern_inc/wedb/options.h
 extern_inc/wedb/collections.h
+extern_inc/wedb/error.h
 extern_inc/wedb/export.h
 lib/debug/libwedb.a
 lib/release/libwedb.a
@@ -384,6 +385,16 @@ collections.map_get("user:1", "name", &name);
 
 ## 7. 错误码
 
+公共头文件 `include/wedb/error.h` 定义了错误码枚举，`last_error_code()` 返回对应整数：
+
+```cpp
+#include <wedb/error.h>
+
+if (db.last_error_code() == wedb::kCorruption) {
+    // ...
+}
+```
+
 公共 API 通过 `last_error_code()` 返回整数错误码：
 
 | 值 | 名称 | 含义 |
@@ -411,7 +422,7 @@ if (!db.get("missing", &value)) {
 }
 ```
 
-> 当前错误码常量定义在内部 `lsm/error_code.h`，公共头文件只暴露 `last_error_code()`。后续会把错误码枚举正式加入 `include/wedb/`。
+> 公共错误码见 `include/wedb/error.h`；内部 `lsm/error_code.h` 只是兼容别名。
 
 ## 8. 持久化与恢复
 
@@ -461,6 +472,7 @@ include/wedb/
 ├── db.h          # DB
 ├── options.h     # DBOptions / ScanCallback
 ├── collections.h # Collections（Set / List / Map）
+├── error.h       # 公共错误码
 └── export.h      # WEDB_API
 
 lib/
@@ -468,7 +480,7 @@ lib/
 └── release/libwedb.a
 ```
 
-版本：`0.3.0`，对应 `VERSION` 和 `doc/CHANGELOG.md`。
+版本：`0.3.1`，对应 `VERSION` 和 `doc/CHANGELOG.md`。
 
 ## 12. 限制
 
@@ -484,7 +496,21 @@ lib/
 - `README.md`：构建、CLI、发布
 - `doc/design.md`：设计与实现
 - `doc/collections.md`：Set / List / Map 辅助模块设计
+- `doc/troubleshooting.md`：稳定性与问题排查手册
 - `doc/leveldb-tech-summary.md`：LevelDB 技术全景
 - `doc/CHANGELOG.md`：版本历史
 - `doc/TODO.md`：后续计划
+
+## 14. 诊断工具
+
+发布包提供只读的 `wedb_diag`，不会调用 `DB::open()`，不会修改数据库：
+
+```bash
+wedb_diag <db_dir> info
+wedb_diag <db_dir> check
+wedb_diag <db_dir> dump-manifest
+wedb_diag <db_dir> dump-wal [log_number]
+```
+
+详见 [`doc/troubleshooting.md`](troubleshooting.md)。
 

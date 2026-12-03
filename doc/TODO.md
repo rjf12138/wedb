@@ -1,18 +1,27 @@
 # wedb TODO
 
-> 当前版本：v0.3.0  
+> 当前版本：v0.3.1  
 > 原则：先正确性，再性能；不做未验证的优化；保持单进程/单写锁的简单模型，除非基准测试证明必须改。
 
 ## 当前优先级建议（v0.3.x）
 
-### 现在就值得做
+### v0.3.1 已完成
 
-1. **ASAN/UBSAN + CI**：成本低、收益高，先把越界/UB/回归问题挡住。
-2. **TableReader 损坏传播到 Scan/Compaction**：当前点查会报 `Corruption`，但扫描/合并仍可能静默跳过损坏文件。
-3. **孤儿 SSTable 清理 + MANIFEST 备份/恢复**：数据安全相关，属于“出事时能不能救回来”的能力。
-4. **边界/崩溃测试**：DB 层 key/value 边界、compaction 全 tombstone/空输出、WAL/SSTable/MANIFEST 故障注入。
-5. **基准测试框架**：先测顺序写、随机写、随机读、Scan 和 compaction 停顿，再决定优化什么。
-6. **公共 `include/wedb/error.h`**：让库使用者不必记数字错误码，API 更完整。
+- ASAN/UBSAN 脚本 + 全量测试（`scripts/sanitize.sh`）。
+- TableReader 损坏传播到 Scan/Compaction。
+- 孤儿 SSTable 清理 + `MANIFEST.bak` 回退。
+- key/value 边界、compaction 全 tombstone/空输出测试。
+- 公共 `include/wedb/error.h`、只读 `wedb_diag`、排查手册。
+
+### 下一步（仍以稳定为主）
+
+1. **故障注入测试**：WAL 写入前/后、SSTable rename 前后、MANIFEST 提交前后、
+   compaction 提交前后。
+2. **明确 `sync=false` / `sync=true` 的崩溃语义**：进程崩溃和掉电分别测。
+3. **Fuzz**：Entry / Block / SSTable / MANIFEST / WAL 解析器。
+4. **基准测试框架**：顺序写、随机写、随机读、Scan、compaction P50/P99。
+5. **`ds::SkipList::lower_bound`**（跨仓库，需先发 data_structure 新版本）。
+6. **CI 与 `doc/format.md`**：本地脚本已就绪，接入 runner 仍是独立工作。
 
 ### 等基准测试/真实使用证明需要再做
 
@@ -38,15 +47,15 @@
 
 - [ ] 为 `ds::SkipList` 增加 `lower_bound`，让 `MemTableIterator::seek` 不再从 `begin()` 线性扫描。
 - [ ] 增加故障注入测试：WAL 写入前/后、SSTable rename 前后、MANIFEST 提交前后、compaction 提交前后。
-- [ ] 全量跑 ASAN/UBSAN，并加入一个 sanitizer 构建脚本。
+- [x] 全量跑 ASAN/UBSAN，并加入一个 sanitizer 构建脚本（`scripts/sanitize.sh`）。
 - [ ] 对 Entry / Block / SSTable / MANIFEST / WAL 做 fuzz；任何输入只能返回错误，不能崩溃。
-- [ ] TableReader 的损坏状态传播到 Scan/Compaction，避免损坏文件被静默跳过。
-- [ ] 启动时清理 manifest 中不存在的孤儿 `.sst` 文件；保留 `.tmp` 清理。
-- [ ] 为 MANIFEST 增加备份/恢复策略（例如 `MANIFEST.bak` 或双份 manifest）。
+- [x] TableReader 的损坏状态传播到 Scan/Compaction，避免损坏文件被静默跳过。
+- [x] 启动时清理 manifest 中不存在的孤儿 `.sst` 文件；保留 `.tmp` 清理。
+- [x] 为 MANIFEST 增加备份/恢复策略（`MANIFEST.bak`，主文件损坏时回退）。
 - [ ] 增加 `close(flush=true)` 选项，区分“只依赖 WAL”和“正常关闭时 flush 成 SSTable”。
 - [ ] 明确并测试 `sync=false` / `sync=true` 的崩溃语义（进程崩溃 vs 掉电）。
-- [ ] 增加 key/value 大小边界、空 key、超大 value 的 DB 层测试。
-- [ ] 增加 compaction 全 tombstone、空输出、重复 key、跨层覆盖的专门测试。
+- [x] 增加 key/value 大小边界、空 key、超大 value 的 DB 层测试（`db_stability_test`）。
+- [x] 增加 compaction 全 tombstone、空输出、重复 key、跨层覆盖的专门测试。
 
 ## P1：性能
 
@@ -71,7 +80,9 @@
 - [ ] `Get` / `Scan` 的 `ReadOptions`（校验开关、缓存开关、快照）。
 - [ ] 备份 / checkpoint / repair 工具。
 - [ ] 统计信息：读写次数、Bloom 命中率、cache 命中率、每层文件数/字节数、compaction 次数。
-- [ ] 将错误码枚举加入公共 `include/wedb/error.h`；可选引入 `Status`。
+- [x] 将错误码枚举加入公共 `include/wedb/error.h`；可选引入 `Status`。
+- [x] 只读诊断工具 `wedb_diag`（info / check / dump-manifest / dump-wal）。
+- [x] 稳定性与排查手册 `doc/troubleshooting.md`。
 - [ ] 配置校验与 TUI/CLI 配置管理。
 - [ ] C API / 安装脚本 / pkg-config / CMake package config。
 - [ ] 跨平台（至少 Linux；Windows/macOS 另行评估）。
@@ -90,12 +101,14 @@
 
 ## 发布与工程化
 
-- [ ] 每个版本更新 `VERSION`、`CHANGELOG.md`、`.pmconfig/config.json` 的 `version`。
-- [ ] 发布前执行：`pm build wedb -r`、全部测试、`scripts/release.sh`。
-- [ ] 发布 source tag 和 release archive（`dist/wedb-<version>-linux-x86_64.tar.gz`）。
+- [x] 每个版本更新 `VERSION`、`CHANGELOG.md`、`.pmconfig/config.json` 的 `version`。
+- [x] 发布前执行：`pm build wedb -r`、全部测试、`scripts/release.sh`。
+- [x] 发布 release archive（`dist/wedb-<version>-linux-x86_64.tar.gz`）。
+- [ ] 发布 source tag（本次发布后执行）。
 - [ ] 增加 CI（构建 + 测试 + sanitizer + format check）。
 - [ ] 增加 `doc/format.md`，把设计文档第 5 节拆成正式格式规范。
-- [ ] 保持 `data_structure`、`algorithm`、`basic` 依赖版本固定，并记录在 release notes。
+- [x] 本地 sanitizer 全量测试脚本（CI 接入仍待办）。
+- [x] 保持 `data_structure`、`algorithm`、`basic` 依赖版本固定，并记录在 release notes。
 
 ## 明确不做 / 长期不考虑
 

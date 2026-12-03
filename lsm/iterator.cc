@@ -37,6 +37,16 @@ void MergeIterator::next(void)
     pick_current();
 }
 
+bool MergeIterator::corrupted(void) const
+{
+    for (size_t i = 0; i < children_.size(); ++i) {
+        if (children_[i].get() != nullptr && children_[i]->corrupted()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void MergeIterator::pick_current(void)
 {
     valid_ = false;

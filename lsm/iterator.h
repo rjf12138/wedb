@@ -16,6 +16,9 @@ public:
     virtual void next(void) = 0;
     virtual bool valid(void) const = 0;
     virtual const Entry &entry(void) const = 0;
+
+    // 迭代过程中是否遇到损坏数据。正常结束/提前结束应为 false。
+    virtual bool corrupted(void) const { return false; }
 };
 
 // 多路归并。同一 key 取 seq 最大的 Entry；next() 会一次性跳过所有同 key 版本。
@@ -28,6 +31,7 @@ public:
     void next(void) override;
     bool valid(void) const override { return valid_; }
     const Entry &entry(void) const override { return current_; }
+    bool corrupted(void) const override;
 
 private:
     void pick_current(void);

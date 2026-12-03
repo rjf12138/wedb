@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.3.1] - 2026-12-03
+
+稳定性与诊断补强；不修改 WAL/SSTable/MANIFEST 数据格式。
+
+### Added
+
+- 公共错误码头文件 `include/wedb/error.h`（`wedb::kIO` / `kCorruption` 等）。
+- 只读诊断工具 `wedb_diag`：
+  - `info`：MANIFEST、层级、文件、WAL 概览；
+  - `check`：MANIFEST/WAL/SSTable、孤儿文件和临时文件校验；
+  - `dump-manifest` / `dump-wal`：故障现场查看。
+- `scripts/sanitize.sh`：ASAN + UBSAN 编译并运行全部测试。
+- `tests/db_stability_test.cc`：边界参数、WAL 重放、compaction、全 tombstone、
+  孤儿文件、MANIFEST 备份、损坏 block 传播。
+- `doc/troubleshooting.md`：排查流程、错误码、数据目录和常用命令。
+
+### Changed
+
+- MANIFEST 主文件提交后会镜像 `MANIFEST.bak`；启动时主文件损坏可回退备份。
+- 启动加载 MANIFEST 后清理未被引用的孤儿 `.sst`。
+- `TableReader` 损坏状态通过 `Iterator` 传播到 Scan/Compaction，不再静默跳过。
+- table 读取增加整数溢出边界检查；错误消息补充路径/errno 上下文。
+- 版本升到 `0.3.1`。
+
+### Notes
+
+- 无磁盘格式变化，v0.3.0 创建的 DB 可直接由 v0.3.1 打开。
+- 诊断工具只读，不自动 repair、不修改 MANIFEST/SSTable/WAL。
+
 ## [0.3.0] - 2026-12-03
 
 Collections 辅助模块：在普通 KV 之上提供 Set / List / Map，不改变 LSM 文件格式。
@@ -89,6 +118,7 @@ Collections 辅助模块：在普通 KV 之上提供 Set / List / Map，不改�
 - 未跑 ASAN/UBSAN、大规模 fuzz 和生产级性能基准。
 - 适合自用、工具、离线批处理和小数据量场景。
 
+[0.3.1]: https://github.com/rjf12138/wedb/releases/tag/v0.3.1
 [0.3.0]: https://github.com/rjf12138/wedb/releases/tag/v0.3.0
 [0.2.0]: https://github.com/rjf12138/wedb/releases/tag/v0.2.0
 [0.1.0]: https://github.com/rjf12138/wedb/releases/tag/v0.1.0

@@ -16,6 +16,7 @@ wedb/
 │   ├── db.h
 │   ├── options.h
 │   ├── collections.h
+│   ├── error.h
 │   └── export.h
 └── lib/
     ├── debug/libwedb.a
@@ -31,17 +32,18 @@ wedb/
 ./pack/pack.sh
 
 # 在其它 PM 项目中安装
-pm deps add wedb@0.3.0 -p my_app
+pm deps add wedb@0.3.1 -p my_app
 ```
 
 ## 接口速查
 
-公共 API 包含四个头文件：
+公共 API 包含五个头文件：
 
 ```cpp
 #include <wedb/db.h>          // DB
 #include <wedb/options.h>     // DBOptions / ScanCallback
 #include <wedb/collections.h> // Collections（Set / List / Map）
+#include <wedb/error.h>       // 公共错误码
 #include <wedb/export.h>      // WEDB_API
 ```
 

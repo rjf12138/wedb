@@ -396,7 +396,7 @@ Collections 模块不提供：
    compaction；
 3. `pack/pack.sh` 通过 `find lsm/*.cc` 和 `include/wedb/*.h` 自动纳入库包；
 4. 更新 `doc/api.md`、`README.md` 和 `pack/README.md`；
-5. 当前版本 `0.3.0`。
+5. 模块引入版本 `0.3.0`；当前项目版本见 `VERSION`。
 
 如果将来模块变大，再拆成独立 `libwedb_collections` 包。
 

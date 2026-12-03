@@ -18,6 +18,10 @@ if [ ! -x "$ROOT/output/release/bin/wedb" ]; then
     echo "release binary not found: $ROOT/output/release/bin/wedb" >&2
     exit 1
 fi
+if [ ! -x "$ROOT/output/release/bin/wedb_diag" ]; then
+    echo "release diagnostic binary not found: $ROOT/output/release/bin/wedb_diag" >&2
+    exit 1
+fi
 
 echo "==> building library package"
 "$ROOT/pack/pack.sh" -f
@@ -26,12 +30,14 @@ echo "==> packaging $PKG_NAME"
 rm -rf "$PKG_DIR"
 mkdir -p "$PKG_DIR/doc" "$PKG_DIR/include" "$PKG_DIR/lib/debug" "$PKG_DIR/lib/release"
 cp "$ROOT/output/release/bin/wedb" "$PKG_DIR/"
+cp "$ROOT/output/release/bin/wedb_diag" "$PKG_DIR/"
 mkdir -p "$PKG_DIR/include/wedb"
 cp "$ROOT"/pack/build/wedb/include/*.h "$PKG_DIR/include/wedb/"
 cp "$ROOT/pack/build/wedb/lib/debug/libwedb.a" "$PKG_DIR/lib/debug/"
 cp "$ROOT/pack/build/wedb/lib/release/libwedb.a" "$PKG_DIR/lib/release/"
 cp "$ROOT/README.md" "$ROOT/doc/CHANGELOG.md" "$ROOT/doc/TODO.md" "$ROOT/VERSION" "$PKG_DIR/"
-cp "$ROOT/doc/api.md" "$ROOT/doc/design.md" "$ROOT/doc/collections.md" "$ROOT/doc/leveldb-tech-summary.md" "$PKG_DIR/doc/"
+cp "$ROOT/doc/api.md" "$ROOT/doc/design.md" "$ROOT/doc/collections.md" \
+   "$ROOT/doc/troubleshooting.md" "$ROOT/doc/leveldb-tech-summary.md" "$PKG_DIR/doc/"
 if [ -f "$HOME/.project_manager/repo/wedb-${VERSION}.pm" ]; then
     cp "$HOME/.project_manager/repo/wedb-${VERSION}.pm" "$PKG_DIR/"
 fi

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-project(wedb VERSION 0.3.0 LANGUAGES CXX)
+project(wedb VERSION 0.3.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -46,6 +46,11 @@ add_executable(wedb
     ${SRC_FILES}
 )
 
+add_executable(wedb_diag
+    ${CMAKE_SOURCE_DIR}/main/wedb_diag.cc
+    ${SRC_FILES}
+)
+
 add_executable(entry_test
     ${CMAKE_SOURCE_DIR}/tests/entry_test.cc
     ${SRC_FILES}
@@ -81,10 +86,20 @@ add_executable(collections_test
     ${SRC_FILES}
 )
 
+add_executable(db_stability_test
+    ${CMAKE_SOURCE_DIR}/tests/db_stability_test.cc
+    ${SRC_FILES}
+)
+
 # Include dirs for target wedb
 target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
+
+# Include dirs for target wedb_diag
+target_include_directories(wedb_diag PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(wedb_diag PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
+target_include_directories(wedb_diag PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Include dirs for target entry_test
 target_include_directories(entry_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
@@ -121,8 +136,19 @@ target_include_directories(collections_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(collections_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(collections_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
+# Include dirs for target db_stability_test
+target_include_directories(db_stability_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(db_stability_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
+target_include_directories(db_stability_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
+
 # Legacy dependencies
 target_link_libraries(wedb
+    algorithm
+    basic
+    gtest
+    pthread
+)
+target_link_libraries(wedb_diag
     algorithm
     basic
     gtest
@@ -165,6 +191,12 @@ target_link_libraries(db_test
     pthread
 )
 target_link_libraries(collections_test
+    algorithm
+    basic
+    gtest
+    pthread
+)
+target_link_libraries(db_stability_test
     algorithm
     basic
     gtest

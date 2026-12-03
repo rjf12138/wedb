@@ -46,7 +46,7 @@ private:
     DBImpl(const DBImpl &);
     DBImpl &operator=(const DBImpl &);
 
-    bool fail(int code, const std::string &message);
+    bool fail(int code, const std::string &message, int system_error = -1);
 
     std::string manifest_path(void) const;
     std::string lock_path(void) const;
@@ -60,6 +60,7 @@ private:
     bool create_wal_locked(uint64_t number, std::unique_ptr<WalWriter> *writer);
     bool remove_logs_except_locked(uint64_t keep_number);
     bool cleanup_tmp_files_locked(void);
+    bool cleanup_orphan_tables_locked(void);
     void close_readers_locked(void);
     void release_lock_locked(void);
 

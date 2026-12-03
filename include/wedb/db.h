@@ -1,6 +1,7 @@
 #ifndef __WEDB_DB_H__
 #define __WEDB_DB_H__
 
+#include "wedb/error.h"
 #include "wedb/export.h"
 #include "wedb/options.h"
 

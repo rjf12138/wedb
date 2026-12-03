@@ -103,7 +103,15 @@ bool save_manifest_atomic(const std::string &path, const Version &version,
         }
     }
 
-    return write_file_atomic(path, output.str());
+    const std::string content = output.str();
+    if (!write_file_atomic(path, content)) {
+        return false;
+    }
+
+    // 主文件已经提交后再镜像一份备份。备份失败不回滚主文件：
+    // 此时主 MANIFEST 仍然有效，备份只是尽力而为。
+    write_file_atomic(path + ".bak", content);
+    return true;
 }
 
 } // namespace wedb

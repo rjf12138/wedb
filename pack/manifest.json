@@ -1,6 +1,6 @@
 {
   "name": "wedb",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Embedded LevelDB-style LSM KV library",
   "author": "ruanjian",
   "lib_type": "static",

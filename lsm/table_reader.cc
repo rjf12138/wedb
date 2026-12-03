@@ -17,7 +17,8 @@ TableIterator::TableIterator(const TableReader *reader)
 : reader_(reader),
   block_index_(0),
   pos_(0),
-  valid_(false)
+  valid_(false),
+  corrupted_(false)
 {
     if (reader_ != nullptr && !reader_->index().empty()) {
         if (load_block(0)) {
@@ -28,12 +29,19 @@ TableIterator::TableIterator(const TableReader *reader)
     }
 }
 
+bool TableIterator::corrupted(void) const
+{
+    return corrupted_ || (reader_ != nullptr && reader_->corrupted());
+}
+
 bool TableIterator::load_block(size_t block_index)
 {
     if (reader_ == nullptr) {
         return false;
     }
     if (!reader_->read_block(block_index, &entries_) || entries_.empty()) {
+        // 正常读文件失败或 block 解析失败都视为损坏；空 block 也不是合法表数据。
+        corrupted_ = true;
         entries_.clear();
         valid_ = false;
         return false;
@@ -181,8 +189,10 @@ bool TableReader::open(const std::string &path, uint64_t number)
     if (crc32(footer.data(), kFooterSize - 4) != footer_crc) {
         return false;
     }
-    if (filter_offset + filter_size > index_offset ||
-        index_offset + index_size > file_size_ - kFooterSize ||
+    if (filter_offset > index_offset ||
+        filter_size > index_offset - filter_offset ||
+        index_offset > file_size_ - kFooterSize ||
+        index_size > file_size_ - kFooterSize - index_offset ||
         index_size < 4) {
         return false;
     }
@@ -243,7 +253,8 @@ bool TableReader::read_block(size_t block_index, std::vector<Entry> *entries) co
         return false;
     }
     const IndexEntry &index = index_[block_index];
-    if (index.offset + index.size > file_size_) {
+    if (index.offset > file_size_ || index.size > file_size_ - index.offset) {
+        corrupted_ = true;
         return false;
     }
 

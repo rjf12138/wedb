@@ -5,7 +5,9 @@
 #include "env.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
+#include <cstring>
 #include <fcntl.h>
 #include <sys/file.h>
 #include <unistd.h>
@@ -26,10 +28,14 @@ DBImpl::~DBImpl(void)
     close();
 }
 
-bool DBImpl::fail(int code, const std::string &message)
+bool DBImpl::fail(int code, const std::string &message, int system_error)
 {
     set_err_code(code);
     last_error_ = message;
+    if (system_error > 0) {
+        last_error_ += " (errno=" + std::to_string(system_error) + ": " +
+                       std::strerror(system_error) + ")";
+    }
     return false;
 }
 
@@ -82,8 +88,10 @@ bool DBImpl::open_reader_locked(const FileMetaData &file)
 
     std::unique_ptr<TableReader> reader(new TableReader());
     if (!reader->open(table_path(file.level, file.number), file.number)) {
+        const int error_number = errno;
         return fail(ERROR_Code_Corruption,
-                    std::string("open table failed: ") + table_path(file.level, file.number));
+                    std::string("open table failed: ") + table_path(file.level, file.number),
+                    error_number);
     }
     readers_[file.number] = std::move(reader);
     return true;
@@ -106,7 +114,8 @@ bool DBImpl::save_manifest_locked(void)
 {
     if (!save_manifest_atomic(manifest_path(), version_, last_sequence_,
                               next_file_number_, log_number_)) {
-        return fail(ERROR_Code_IO, "save manifest failed");
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, "save manifest failed", error_number);
     }
     return true;
 }
@@ -118,7 +127,9 @@ bool DBImpl::create_wal_locked(uint64_t number, std::unique_ptr<WalWriter> *writ
     }
     std::unique_ptr<WalWriter> wal(new WalWriter());
     if (!wal->open(wal_path(number), options_.sync)) {
-        return fail(ERROR_Code_IO, std::string("open wal failed: ") + wal_path(number));
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, std::string("open wal failed: ") + wal_path(number),
+                    error_number);
     }
     *writer = std::move(wal);
     return true;
@@ -209,6 +220,32 @@ bool parse_table_file_name(const std::string &name, uint64_t *number)
 
 } // namespace
 
+bool DBImpl::cleanup_orphan_tables_locked(void)
+{
+    for (int level = 0; level < version_.num_levels(); ++level) {
+        std::vector<std::string> names;
+        if (!list_dir(level_dir(level), &names)) {
+            continue;
+        }
+        for (size_t i = 0; i < names.size(); ++i) {
+            uint64_t number = 0;
+            if (!parse_table_file_name(names[i], &number)) {
+                continue;
+            }
+            if (!version_.has_file(level, number)) {
+                const std::string path = path_join(level_dir(level), names[i]);
+                if (!remove_file(path)) {
+                    const int error_number = errno;
+                    return fail(ERROR_Code_IO,
+                                std::string("remove orphan table failed: ") + path,
+                                error_number);
+                }
+            }
+        }
+    }
+    return true;
+}
+
 bool DBImpl::open(const std::string &path, const DBOptions &options)
 {
     std::lock_guard<std::mutex> guard(mutex_);
@@ -247,21 +284,29 @@ bool DBImpl::open(const std::string &path, const DBOptions &options)
     release_lock_locked();
 
     if (!mkdirs(root_path_)) {
-        return fail(ERROR_Code_IO, std::string("mkdir failed: ") + root_path_);
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, std::string("mkdir failed: ") + root_path_,
+                    error_number);
     }
     for (int level = 0; level < options_.num_levels; ++level) {
         if (!mkdirs(level_dir(level))) {
-            return fail(ERROR_Code_IO, std::string("mkdir failed: ") + level_dir(level));
+            const int error_number = errno;
+            return fail(ERROR_Code_IO, std::string("mkdir failed: ") + level_dir(level),
+                        error_number);
         }
     }
 
     lock_fd_ = ::open(lock_path().c_str(), O_RDWR | O_CREAT, 0644);
     if (lock_fd_ < 0) {
-        return fail(ERROR_Code_IO, std::string("open lock failed: ") + lock_path());
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, std::string("open lock failed: ") + lock_path(),
+                    error_number);
     }
     if (::flock(lock_fd_, LOCK_EX | LOCK_NB) != 0) {
+        const int error_number = errno;
         release_lock_locked();
-        return fail(ERROR_Code_Locked, std::string("db is locked: ") + lock_path());
+        return fail(ERROR_Code_Locked, std::string("db is locked: ") + lock_path(),
+                    error_number);
     }
 
     auto abort_open = [this](int code, const std::string &message) -> bool {
@@ -274,16 +319,32 @@ bool DBImpl::open(const std::string &path, const DBOptions &options)
         return fail(code, message);
     };
 
-    if (file_exists(manifest_path())) {
+    const std::string manifest = manifest_path();
+    const std::string manifest_backup = manifest + ".bak";
+    bool have_manifest = false;
+    bool loaded_from_backup = false;
+    if (file_exists(manifest) || file_exists(manifest_backup)) {
         if (options_.error_if_exists) {
             return abort_open(ERROR_Code_AlreadyExists,
                               std::string("db already exists: ") + root_path_);
         }
-        if (!load_manifest(manifest_path(), options_.num_levels, &version_,
-                           &last_sequence_, &next_file_number_, &log_number_)) {
-            return abort_open(ERROR_Code_Corruption,
-                              std::string("invalid manifest: ") + manifest_path());
+
+        bool loaded = false;
+        if (file_exists(manifest)) {
+            loaded = load_manifest(manifest, options_.num_levels, &version_,
+                                   &last_sequence_, &next_file_number_, &log_number_);
         }
+        if (!loaded && file_exists(manifest_backup)) {
+            loaded = load_manifest(manifest_backup, options_.num_levels, &version_,
+                                   &last_sequence_, &next_file_number_, &log_number_);
+            loaded_from_backup = loaded;
+        }
+        if (!loaded) {
+            return abort_open(ERROR_Code_Corruption,
+                              std::string("invalid manifest: ") + manifest +
+                                  " (backup: " + manifest_backup + ")");
+        }
+        have_manifest = true;
     } else {
         if (!options_.create_if_missing) {
             return abort_open(ERROR_Code_NotFound,
@@ -298,6 +359,14 @@ bool DBImpl::open(const std::string &path, const DBOptions &options)
     if (!open_readers_locked()) {
         return abort_open(ERROR_Code_Corruption, last_error_.empty()
                               ? std::string("open tables failed")
+                              : last_error_);
+    }
+
+    // 使用备份恢复时不要删除它未引用的文件：其中可能有主 MANIFEST 损坏前
+    // 已写完、但尚未写入备份的 SSTable，保留现场以便人工恢复。
+    if (have_manifest && !loaded_from_backup && !cleanup_orphan_tables_locked()) {
+        return abort_open(ERROR_Code_IO, last_error_.empty()
+                              ? std::string("cleanup orphan tables failed")
                               : last_error_);
     }
 
@@ -346,7 +415,9 @@ bool DBImpl::replay_logs_locked(void)
 {
     std::vector<std::string> names;
     if (!list_dir(root_path_, &names)) {
-        return fail(ERROR_Code_IO, std::string("list dir failed: ") + root_path_);
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, std::string("list dir failed: ") + root_path_,
+                    error_number);
     }
 
     std::vector<uint64_t> logs;
@@ -362,8 +433,10 @@ bool DBImpl::replay_logs_locked(void)
         std::vector<Entry> entries;
         bool truncated = false;
         if (!read_wal(wal_path(logs[i]), &entries, &truncated)) {
+            const int error_number = errno;
             return fail(ERROR_Code_Corruption,
-                        std::string("read wal failed: ") + wal_path(logs[i]));
+                        std::string("read wal failed: ") + wal_path(logs[i]),
+                        error_number);
         }
         (void)truncated;
         for (size_t j = 0; j < entries.size(); ++j) {
@@ -405,7 +478,8 @@ bool DBImpl::put(const std::string &key, const std::string &value, bool sync)
     Entry entry(++last_sequence_, EntryType_Put, key, value);
     if (wal_writer_.get() == nullptr ||
         !wal_writer_->append(entry, sync || options_.sync)) {
-        return fail(ERROR_Code_IO, "append wal failed");
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, "append wal failed", error_number);
     }
     if (!active_.add(entry)) {
         return fail(ERROR_Code_Internal, "add memtable failed");
@@ -434,7 +508,8 @@ bool DBImpl::remove(const std::string &key, bool sync)
     Entry entry(++last_sequence_, EntryType_Delete, key, std::string());
     if (wal_writer_.get() == nullptr ||
         !wal_writer_->append(entry, sync || options_.sync)) {
-        return fail(ERROR_Code_IO, "append wal failed");
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, "append wal failed", error_number);
     }
     if (!active_.add(entry)) {
         return fail(ERROR_Code_Internal, "add memtable failed");
@@ -479,7 +554,9 @@ bool DBImpl::get(const std::string &key, std::string *value)
             }
             const bool hit = iter->second->get(key, &temp);
             if (!hit && iter->second->corrupted()) {
-                return fail(ERROR_Code_Corruption, "table block corrupted");
+                return fail(ERROR_Code_Corruption,
+                            std::string("table block corrupted: ") +
+                                table_path(files[i].level, files[i].number));
             }
             if (hit) {
                 if (!found || temp.seq() > best.seq()) {
@@ -534,6 +611,10 @@ bool DBImpl::scan(const std::string &start_key, const std::string &end_key,
         merge.next();
     }
 
+    if (merge.corrupted()) {
+        return fail(ERROR_Code_Corruption, "table corrupted during scan");
+    }
+
     set_err_code(ERROR_OK);
     return true;
 }
@@ -572,21 +653,27 @@ bool DBImpl::write_active_table_locked(FileMetaData *meta)
     TableBuilder builder;
     const std::string path = table_path(0, number);
     if (!builder.open(path, options)) {
-        return fail(ERROR_Code_IO, std::string("open table builder failed: ") + path);
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, std::string("open table builder failed: ") + path,
+                    error_number);
     }
 
     std::unique_ptr<Iterator> iter = active_.new_iterator();
     iter->seek("");
     while (iter->valid()) {
         if (!builder.add(iter->entry())) {
-            return fail(ERROR_Code_IO, std::string("write table failed: ") + path);
+            const int error_number = errno;
+            return fail(ERROR_Code_IO, std::string("write table failed: ") + path,
+                        error_number);
         }
         iter->next();
     }
 
     if (!builder.finish(meta)) {
+        const int error_number = errno;
         remove_file(path);
-        return fail(ERROR_Code_IO, std::string("finish table failed: ") + path);
+        return fail(ERROR_Code_IO, std::string("finish table failed: ") + path,
+                    error_number);
     }
     return true;
 }
@@ -620,10 +707,11 @@ bool DBImpl::flush_locked(void)
 
     if (!save_manifest_atomic(manifest_path(), new_version, last_sequence_,
                               next_file_number_, new_log)) {
+        const int error_number = errno;
         remove_file(table_path(0, meta.number));
         new_wal->close();
         remove_file(wal_path(new_log));
-        return fail(ERROR_Code_IO, "save manifest after flush failed");
+        return fail(ERROR_Code_IO, "save manifest after flush failed", error_number);
     }
 
     version_ = new_version;
@@ -664,7 +752,9 @@ bool DBImpl::write_merged_table_locked(std::vector<std::unique_ptr<Iterator> > *
     const std::string path = table_path(level, number);
     TableBuilder builder;
     if (!builder.open(path, options)) {
-        return fail(ERROR_Code_IO, std::string("open compaction table failed: ") + path);
+        const int error_number = errno;
+        return fail(ERROR_Code_IO, std::string("open compaction table failed: ") + path,
+                    error_number);
     }
 
     MergeIterator merge(std::move(*children));
@@ -673,11 +763,18 @@ bool DBImpl::write_merged_table_locked(std::vector<std::unique_ptr<Iterator> > *
         const Entry &entry = merge.entry();
         if (!(drop_tombstones && entry.is_delete())) {
             if (!builder.add(entry)) {
-                return fail(ERROR_Code_IO, std::string("write compaction table failed: ") + path);
+                const int error_number = errno;
+                return fail(ERROR_Code_IO,
+                            std::string("write compaction table failed: ") + path,
+                            error_number);
             }
             added = true;
         }
         merge.next();
+    }
+
+    if (merge.corrupted()) {
+        return fail(ERROR_Code_Corruption, "table corrupted during compaction");
     }
 
     if (!added) {
@@ -685,8 +782,10 @@ bool DBImpl::write_merged_table_locked(std::vector<std::unique_ptr<Iterator> > *
     }
 
     if (!builder.finish(meta)) {
+        const int error_number = errno;
         remove_file(path);
-        return fail(ERROR_Code_IO, std::string("finish compaction table failed: ") + path);
+        return fail(ERROR_Code_IO, std::string("finish compaction table failed: ") + path,
+                    error_number);
     }
     return true;
 }
@@ -744,10 +843,12 @@ bool DBImpl::compact_locked(void)
 
         if (!save_manifest_atomic(manifest_path(), new_version, last_sequence_,
                                   next_file_number_, log_number_)) {
+            const int error_number = errno;
             if (meta.number != 0) {
                 remove_file(table_path(target_level, meta.number));
             }
-            return fail(ERROR_Code_IO, "save manifest after compaction failed");
+            return fail(ERROR_Code_IO, "save manifest after compaction failed",
+                        error_number);
         }
 
         version_ = new_version;
