@@ -72,7 +72,8 @@ bool append_component(std::string *out, const std::string &component)
 
 bool make_prefix(char kind, const std::string &name, std::string *prefix)
 {
-    prefix->assign(kCollectionPrefix);
+    // kCollectionPrefix 以 '\0' 开头，必须显式指定长度，不能用 const char* 版本。
+    prefix->assign(kCollectionPrefix, sizeof(kCollectionPrefix) - 1);
     prefix->push_back(kind);
     if (!append_component(prefix, name) || prefix->size() > kMaxKeySize) {
         return false;

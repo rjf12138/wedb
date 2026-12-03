@@ -136,6 +136,26 @@ TEST_F(CollectionsTest, SetScanCanStopEarly)
     EXPECT_EQ(visited, 3);
 }
 
+TEST_F(CollectionsTest, ReservedPrefixIsUsed)
+{
+    const std::string prefix("\0WEDB:COL:v1:", 13);
+    ASSERT_TRUE(collections_->set_add("set", "member"))
+        << collections_->last_error_message();
+    ASSERT_TRUE(collections_->list_push_back("list", "value"))
+        << collections_->last_error_message();
+    ASSERT_TRUE(collections_->map_put("map", "field", "value"))
+        << collections_->last_error_message();
+
+    std::size_t count = 0;
+    ASSERT_TRUE(db_.scan("", "", [&prefix, &count](const std::string &key,
+                                                   const std::string &) {
+        EXPECT_EQ(key.compare(0, prefix.size(), prefix), 0) << key;
+        ++count;
+        return true;
+    })) << db_.last_error_message();
+    EXPECT_EQ(count, 3U);
+}
+
 TEST_F(CollectionsTest, ListBasicsAndNumericOrder)
 {
     wedb::Collections *list = collections_.get();
