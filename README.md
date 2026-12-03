@@ -9,6 +9,7 @@
 
 - [`doc/design.md`](doc/design.md)：项目设计与实现说明
 - [`doc/leveldb-tech-summary.md`](doc/leveldb-tech-summary.md)：LevelDB 技术全景总结
+- [`doc/leveldb-handbook.tar.gz`](doc/leveldb-handbook.tar.gz)：LevelDB 手册（解压查看）
 - [`CHANGELOG.md`](CHANGELOG.md)：版本记录
 - [`TODO.md`](TODO.md)：后续事项与优先级
 - [`VERSION`](VERSION)：当前版本号
@@ -35,9 +36,15 @@
 ```bash
 cd /home/ruanjian/workspace/project/wedb
 
+# 新 clone / 清理 extern_inc、lib 后，先安装依赖
+pm load .
+pm deps install wedb
+
 pm build wedb -r      # 清理后构建
 pm -r                 # 增量构建
 ```
+
+`extern_inc/` 和 `lib/` 是 PM 安装的依赖目录，不提交到仓库。
 
 产物：
 
@@ -172,8 +179,7 @@ wedb/
 ├── main/          # CLI 入口
 ├── tests/         # gtest 测试
 ├── pack/          # libwedb 打包脚本和 manifest
-├── doc/           # 设计、LevelDB 总结、参考资料
-├── legacy/        # 早期实验代码（不参与构建）
+├── doc/           # 设计、LevelDB 总结、参考资料（handbook 为 tar.gz）
 ├── scripts/       # release 等脚本
 ├── .pmconfig/     # PM 项目配置
 ├── README.md

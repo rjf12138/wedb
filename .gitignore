@@ -3,6 +3,10 @@ output/
 pack/build/
 dist/
 
+# PM 安装的依赖（clone 后执行 pm deps install wedb 恢复）
+extern_inc/
+lib/
+
 # 运行时数据库目录（如果放在仓库内）
 /*_db/
 

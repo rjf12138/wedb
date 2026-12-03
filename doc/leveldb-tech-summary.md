@@ -1,7 +1,7 @@
 # LevelDB 技术总结：从一个 KV 请求看 LSM 的全部子系统
 
 > 本文是 wedb 的 LevelDB 技术参考，目标是把 LevelDB 涉及的主要技术点串成一张完整的图。
-> 参考材料：`doc/leveldb-handbook/`、LevelDB 源码与公开设计文档。
+> 参考材料：`doc/leveldb-handbook.tar.gz`（解压查看）、LevelDB 源码与公开设计文档。
 > 与 wedb v0.1.0 的对照见第 18 节。
 
 ## 0. 一句话总结
@@ -882,7 +882,7 @@ wedb 的目标不是复刻 LevelDB，而是：
 
 ## 19. 推荐阅读路线
 
-按 `doc/leveldb-handbook` 的章节：
+按 `doc/leveldb-handbook.tar.gz` 解压后的章节：
 
 1. **基本概念**：MemTable、Immutable、WAL、SSTable、Manifest、CURRENT。
 2. **读写操作**：写路径、读路径、WriteBatch、Snapshot。

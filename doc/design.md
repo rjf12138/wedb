@@ -5,10 +5,8 @@
 > 适用仓库：`/home/ruanjian/workspace/project/wedb`  
 > 设计原则：单进程、单写锁、同步 flush/compaction；功能完整、实现简洁、正确性优先；不做未验证的优化。
 > 关联材料：
-> - `doc/legacy/currnet_doc.txt`：最早的 LSM 分层/合并设计（历史稿）
-> - `doc/legacy/技术选型.txt`：LevelDB 风格 SSTable block 布局（参考稿）
 > - `doc/leveldb-tech-summary.md`：LevelDB 技术全景总结
-> - `doc/leveldb-handbook/`：LevelDB 原理手册
+> - `doc/leveldb-handbook.tar.gz`：LevelDB 原理手册（解压查看）
 > - `doc/leveldb_note.txt`、`doc/Dynamic-Sized-Nonblocking-Hash-Tables.pdf`：并发哈希表/无锁数据结构笔记（暂不进入主路径）
 
 ---
@@ -897,7 +895,7 @@ tests/
 
 ### 10.2 为什么这个方案是可行的
 
-1. **核心算法成熟**：MemTable + WAL + SSTable + Manifest + Compaction 是 LevelDB/RocksDB 已验证的架构，`doc/leveldb-handbook` 已经给出各模块的职责和关键流程。
+1. **核心算法成熟**：MemTable + WAL + SSTable + Manifest + Compaction 是 LevelDB/RocksDB 已验证的架构，`doc/leveldb-handbook.tar.gz` 已经给出各模块的职责和关键流程。
 2. **基础组件基本齐了**：
    - v1 用修复后的 `ds::SkipList` 做 MemTable；
    - `basic::ByteBuffer` 可做二进制 buffer；
@@ -1149,17 +1147,16 @@ pm deps list wedb             # 查看依赖
 
 ## 附录 B：参考资料
 
-- `doc/leveldb-handbook/`：LevelDB 基本概念、读写、日志、MemTable、SSTable、Cache、Bloom、Compaction、Version。
+- `doc/leveldb-handbook.tar.gz`：LevelDB 基本概念、读写、日志、MemTable、SSTable、Cache、Bloom、Compaction、Version（解压查看）。
 - `doc/leveldb-tech-summary.md`：LevelDB 技术全景总结（本文档的扩展阅读）。
-- `doc/legacy/技术选型.txt`：LevelDB SSTable block 布局参考（历史）。
-- `doc/legacy/currnet_doc.txt`：最早的 7 层/tiered compaction 设计（历史）。
+- 早期 `currnet_doc.txt`、`技术选型.txt` 已从工作区移除，可在 git 历史中查看。
 - `doc/leveldb_note.txt`：wait-free 哈希集合论文笔记（后续并发缓存参考）。
 - `doc/Dynamic-Sized-Nonblocking-Hash-Tables.pdf`：动态大小非阻塞哈希表论文（后续并发缓存参考）。
 
 ## 附录 C：文档维护规则
 
 - 本文档是 wedb 的设计单一来源（single source of truth）。
-- `doc/legacy/currnet_doc.txt`、`doc/legacy/技术选型.txt` 保留为历史材料；与本文冲突时，以本文为准。
+- 早期设计草稿已从工作区移除，可在 git 历史中查看；与本文冲突时，以本文为准。
 - 格式细节以本文第 5 节为准；后续再拆成独立的 `doc/format.md`。
 - 任何格式变更必须：
   1. 提升 `format_version`；
