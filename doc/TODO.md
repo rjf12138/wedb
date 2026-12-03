@@ -75,6 +75,7 @@
 - [ ] 配置校验与 TUI/CLI 配置管理。
 - [ ] C API / 安装脚本 / pkg-config / CMake package config。
 - [ ] 跨平台（至少 Linux；Windows/macOS 另行评估）。
+- [ ] 实现独立的 Collections 辅助模块（Set / List / Map，设计见 `doc/collections.md`）。
 - [ ] 前缀扫描、范围删除（Range Delete）等扩展操作。
 - [ ] 列族（Column Family）等高级特性（优先级低）。
 

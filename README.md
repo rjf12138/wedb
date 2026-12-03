@@ -8,6 +8,7 @@
 文档：
 
 - [`doc/api.md`](doc/api.md)：C++ 接口参考
+- [`doc/collections.md`](doc/collections.md)：Set / List / Map 辅助模块设计（草案）
 - [`doc/design.md`](doc/design.md)：项目设计与实现说明
 - [`doc/leveldb-tech-summary.md`](doc/leveldb-tech-summary.md)：LevelDB 技术全景总结
 - [`doc/leveldb-handbook.tar.gz`](doc/leveldb-handbook.tar.gz)：LevelDB 手册（解压查看）

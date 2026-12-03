@@ -134,6 +134,10 @@ int main()
 | 206 | AlreadyExists |
 | 207 | Internal |
 
+### 集合辅助模块
+
+核心库只提供有序 KV；Set / List / Map 的键编码和辅助 API 设计见 [`../doc/collections.md`](../doc/collections.md)（当前为草案，尚未实现）。
+
 ### 注意
 
 - C++14，Linux；

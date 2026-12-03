@@ -376,6 +376,7 @@ lib/
 
 - `README.md`：构建、CLI、发布
 - `doc/design.md`：设计与实现
+- `doc/collections.md`：Set / List / Map 辅助模块设计（草案）
 - `doc/leveldb-tech-summary.md`：LevelDB 技术全景
 - `doc/CHANGELOG.md`：版本历史
 - `doc/TODO.md`：后续计划
