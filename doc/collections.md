@@ -360,11 +360,12 @@ collections.map_get("user:1", "name", &name);
 
 ## 10. 测试
 
-已新增 `tests/collections_test.cc`（9 个用例）：
+已新增 `tests/collections_test.cc`（10 个用例）：
 
 - Set：添加、重复添加、判断、删除、扫描、空集合、二进制成员；
 - List：连续 push、get、set、remove、空洞、size、scan、越界；
 - Map：put/get/remove/scan、覆盖、空字段、二进制值；
+- 保留前缀：所有内部 key 均以 `\0WEDB:COL:v1:` 开头；
 - 前缀隔离：集合名 `a` 与 `a:b` 不串数据；
 - 二进制编码：成员/字段包含 `\0`、`:`、长字符串；
 - 重启：关闭 DB 后重新打开，Set/List/Map 内容一致；
