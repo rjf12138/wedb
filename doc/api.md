@@ -1,7 +1,7 @@
-# wedb C++ API 参考（v0.3.1）
+# wedb C++ API 参考（v0.3.2）
 
 > 公共头文件：`include/wedb/db.h`、`include/wedb/options.h`、`include/wedb/collections.h`、`include/wedb/error.h`、`include/wedb/export.h`  
-> 当前版本：v0.3.1  
+> 当前版本：v0.3.2  
 > 目标：自用级、嵌入式、单进程 LSM KV；不是 LevelDB 的全功能兼容实现。
 
 ## 1. 安装与链接
@@ -10,7 +10,7 @@
 
 ```bash
 ./pack/pack.sh
-pm deps add wedb@0.3.1 -p my_app
+pm deps add wedb@0.3.2 -p my_app
 ```
 
 安装后：
@@ -480,7 +480,7 @@ lib/
 └── release/libwedb.a
 ```
 
-版本：`0.3.1`，对应 `VERSION` 和 `doc/CHANGELOG.md`。
+版本：`0.3.2`，对应 `VERSION` 和 `doc/CHANGELOG.md`。
 
 ## 12. 限制
 

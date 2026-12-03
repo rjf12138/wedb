@@ -1,6 +1,7 @@
 #include "table_builder.h"
 #include "coding.h"
 #include "comparator.h"
+#include "fault_injection.h"
 
 namespace wedb {
 
@@ -182,10 +183,15 @@ bool TableBuilder::finish(FileMetaData *meta)
         cleanup();
         return false;
     }
+    if (fault_inject("sstable_rename_before")) {
+        cleanup();
+        return false;
+    }
     if (!rename_file(tmp_path_, final_path_)) {
         cleanup();
         return false;
     }
+    fault_kill9("sstable_rename_after");
     if (!sync_dir(dir_name(final_path_))) {
         cleanup();
         return false;

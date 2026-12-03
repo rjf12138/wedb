@@ -1,27 +1,31 @@
 # wedb TODO
 
-> 当前版本：v0.3.1  
+> 当前版本：v0.3.2  
 > 原则：先正确性，再性能；不做未验证的优化；保持单进程/单写锁的简单模型，除非基准测试证明必须改。
 
 ## 当前优先级建议（v0.3.x）
 
-### v0.3.1 已完成
+### v0.3.1/v0.3.2 已完成
 
 - ASAN/UBSAN 脚本 + 全量测试（`scripts/sanitize.sh`）。
 - TableReader 损坏传播到 Scan/Compaction。
 - 孤儿 SSTable 清理 + `MANIFEST.bak` 回退。
 - key/value 边界、compaction 全 tombstone/空输出测试。
 - 公共 `include/wedb/error.h`、只读 `wedb_diag`、排查手册。
+- WAL/SSTable/MANIFEST/compaction 故障注入 + `SIGKILL` 测试。
+- 随机读写/反复 open/close/compact 长跑测试。
+- Entry/Block/MANIFEST/WAL/SSTable 解析器 fuzz。
+- 备份 → 损坏 → 检查 → 恢复演练。
+- CI 脚本和 self-hosted workflow。
 
 ### 下一步（仍以稳定为主）
 
-1. **故障注入测试**：WAL 写入前/后、SSTable rename 前后、MANIFEST 提交前后、
-   compaction 提交前后。
-2. **明确 `sync=false` / `sync=true` 的崩溃语义**：进程崩溃和掉电分别测。
-3. **Fuzz**：Entry / Block / SSTable / MANIFEST / WAL 解析器。
-4. **基准测试框架**：顺序写、随机写、随机读、Scan、compaction P50/P99。
-5. **`ds::SkipList::lower_bound`**（跨仓库，需先发 data_structure 新版本）。
-6. **CI 与 `doc/format.md`**：本地脚本已就绪，接入 runner 仍是独立工作。
+1. **明确 `sync=false` / `sync=true` 的掉电语义**：真实掉电/文件系统错误注入，
+   进程 `SIGKILL` 已覆盖。
+2. **基准测试框架**：顺序写、随机写、随机读、Scan、compaction P50/P99。
+3. **`ds::SkipList::lower_bound`**（跨仓库，需先发 data_structure 新版本）。
+4. **`doc/format.md`**：把设计文档第 5 节拆成正式格式规范。
+5. 根据使用反馈补充更多损坏组合和恢复工具。
 
 ### 等基准测试/真实使用证明需要再做
 
@@ -46,9 +50,9 @@
 ## P0：正确性与稳定性
 
 - [ ] 为 `ds::SkipList` 增加 `lower_bound`，让 `MemTableIterator::seek` 不再从 `begin()` 线性扫描。
-- [ ] 增加故障注入测试：WAL 写入前/后、SSTable rename 前后、MANIFEST 提交前后、compaction 提交前后。
+- [x] 增加故障注入测试：WAL 写入前/后、SSTable rename 前后、MANIFEST 提交前后、compaction 提交前后。
 - [x] 全量跑 ASAN/UBSAN，并加入一个 sanitizer 构建脚本（`scripts/sanitize.sh`）。
-- [ ] 对 Entry / Block / SSTable / MANIFEST / WAL 做 fuzz；任何输入只能返回错误，不能崩溃。
+- [x] 对 Entry / Block / SSTable / MANIFEST / WAL 做 fuzz；任何输入只能返回错误，不能崩溃。
 - [x] TableReader 的损坏状态传播到 Scan/Compaction，避免损坏文件被静默跳过。
 - [x] 启动时清理 manifest 中不存在的孤儿 `.sst` 文件；保留 `.tmp` 清理。
 - [x] 为 MANIFEST 增加备份/恢复策略（`MANIFEST.bak`，主文件损坏时回退）。
@@ -96,7 +100,7 @@
 - [ ] 参考 wait-free / lock-free 哈希表论文，实现并发 Block Cache / 内存索引（历史笔记可在 git 历史中查看）。
 - [ ] B+ 树引擎（与 LSM 并列的独立存储引擎，不混入当前代码）。
 - [ ] 自定义内存分配器 / arena，降低 MemTable 和 SSTable 构建的内存碎片。
-- [ ] 更深入的崩溃一致性验证（kill -9、断电模拟、文件系统错误注入）。
+- [x] 进程强杀测试（`SIGKILL`）和故障注入；真实掉电/文件系统错误仍待补充。
 - [ ] 远端共享包仓库 / 跨机器 artifact（当前 PM 只支持本地仓库）。
 
 ## 发布与工程化
@@ -105,7 +109,7 @@
 - [x] 发布前执行：`pm build wedb -r`、全部测试、`scripts/release.sh`。
 - [x] 发布 release archive（`dist/wedb-<version>-linux-x86_64.tar.gz`）。
 - [ ] 发布 source tag（本次发布后执行）。
-- [ ] 增加 CI（构建 + 测试 + sanitizer + format check）。
+- [x] 增加 CI（构建 + 测试 + sanitizer + fuzz + 恢复演练；workflow 使用 self-hosted runner）。
 - [ ] 增加 `doc/format.md`，把设计文档第 5 节拆成正式格式规范。
 - [x] 本地 sanitizer 全量测试脚本（CI 接入仍待办）。
 - [x] 保持 `data_structure`、`algorithm`、`basic` 依赖版本固定，并记录在 release notes。

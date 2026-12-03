@@ -19,7 +19,7 @@
 
 **自用版取舍**：单进程、单写锁、同步 flush/compaction；只做完整基础功能（Put/Get/Delete/Scan/WAL/SSTable/Manifest/整层合并）；不做 Block Cache、Snapshot、WriteBatch、压缩、B+ 树、lock-free。代码量和概念数量都要控制，优先保证“不出错”。
 
-**当前阶段**：v1 已实现并通过 entry/bloom/memtable/wal/sstable/db/collections/stability 八组测试；代码在 `lsm/`，CLI 在 `main/wedb_main.cc`。早期 `memory_db.*` / `sstable.*` 原型已删除，Bloom/Entry 已重写，MemTable 使用修复后的 `ds::SkipList`（data_structure 0.1.2）。
+**当前阶段**：v1 已实现并通过 entry/bloom/memtable/wal/sstable/db/collections/stability/fault/stress 十组测试；代码在 `lsm/`，CLI 在 `main/wedb_main.cc`。早期 `memory_db.*` / `sstable.*` 原型已删除，Bloom/Entry 已重写，MemTable 使用修复后的 `ds::SkipList`（data_structure 0.1.2）。
 
 **推荐顺序**：
 
@@ -101,10 +101,10 @@ v1 做到以下几点即可认为“能用”：
 | Manifest/Version | ✅ 已实现 | `lsm/manifest.*`、`version.*` |
 | DB API | ✅ 已实现 | 公共 `include/wedb/db.h` + 内部 `lsm/db_impl.*`，Put/Get/Delete/Scan/Flush/Compact |
 | Collections | ✅ 已实现 | `include/wedb/collections.h` + `lsm/collections.cc`，Set/List/Map |
-| 库化 | ✅ 已实现 | `libwedb.a` + `pack/pack.sh` + PM 包 `wedb-0.3.1.pm` |
+| 库化 | ✅ 已实现 | `libwedb.a` + `pack/pack.sh` + PM 包 `wedb-0.3.2.pm` |
 | 稳定性/诊断 | ✅ 已实现 | MANIFEST.bak、孤儿清理、损坏传播、`wedb_diag`、sanitizer 脚本 |
 | Compaction | ✅ 已实现 | 整层合并、L5 丢弃 tombstone |
-| 测试 | ✅ 已补齐 | entry/bloom/memtable/wal/sstable/db/collections/stability 八组 gtest |
+| 测试 | ✅ 已补齐 | entry/bloom/memtable/wal/sstable/db/collections/stability/fault/stress 十组 gtest，另有 parser fuzz |
 | CLI | ✅ 已实现 | `main/wedb_main.cc` |
 
 ### 2.2 实现选择（与早期设计的差异）
@@ -125,7 +125,8 @@ v1 做到以下几点即可认为“能用”：
 
 - 构建：`pm build wedb -r` / `pm -r`。
 - 诊断 target：`wedb_diag`（`info` / `check` / `dump-manifest` / `dump-wal`）。
-- 测试 target：`entry_test`、`bloom_test`、`memtable_test`、`wal_test`、`sstable_test`、`db_test`、`collections_test`、`db_stability_test`。
+- 测试 target：`entry_test`、`bloom_test`、`memtable_test`、`wal_test`、`sstable_test`、`db_test`、`collections_test`、`db_stability_test`、`fault_injection_test`、`stress_test`。
+- 稳定性脚本：`scripts/sanitize.sh`、`scripts/fuzz.sh`、`scripts/recovery_drill.sh`、`scripts/ci.sh`。
 - CLI：`./output/debug/bin/wedb <db_dir> put|get|del|scan ...`。
 - `CMakeLists.txt` 由 pm 生成，不应手改；构建配置改 `.pmconfig/config.json`。
 
@@ -653,6 +654,7 @@ include/wedb/
 
 lsm/                      # 内部实现，不安装给消费者
 ├── collections.cc        # Collections 复合 key 与操作实现
+├── fault_injection.h/.cc # 测试专用故障注入点
 ├── coding.h/.cc          # 小端读写、长度编码、CRC 辅助
 ├── comparator.h/.cc      # BytewiseComparator
 ├── entry.h/.cc           # Entry 结构 + 序列化/反序列化
@@ -694,7 +696,12 @@ tests/
 ├── sstable_test.cc
 ├── db_test.cc
 ├── collections_test.cc
-└── db_stability_test.cc
+├── db_stability_test.cc
+├── fault_injection_test.cc
+└── stress_test.cc
+
+tests/fuzz/
+└── parser_fuzz.cc
 ```
 
 `.pmconfig/config.json` 的 `targets` 示例：
@@ -710,7 +717,9 @@ tests/
   { "name": "sstable_test", "type": "executable", "source_files": ["tests/sstable_test.cc"] },
   { "name": "db_test", "type": "executable", "source_files": ["tests/db_test.cc"] },
   { "name": "collections_test", "type": "executable", "source_files": ["tests/collections_test.cc"] },
-  { "name": "db_stability_test", "type": "executable", "source_files": ["tests/db_stability_test.cc"] }
+  { "name": "db_stability_test", "type": "executable", "source_files": ["tests/db_stability_test.cc"] },
+  { "name": "fault_injection_test", "type": "executable", "source_files": ["tests/fault_injection_test.cc"] },
+  { "name": "stress_test", "type": "executable", "source_files": ["tests/stress_test.cc"] }
 ]
 ```
 
@@ -1097,10 +1106,12 @@ tests/
 - [x] 添加 `collections_test` 和 `Collections`（Set / List / Map）公共 API。
 - [x] 添加 `db_stability_test`、公共 `error.h`、`MANIFEST.bak`、孤儿 SST 清理、
   TableReader 损坏传播和 `wedb_diag` 只读诊断工具。
+- [x] 添加 `fault_injection`、`stress_test`、parser fuzz、`SIGKILL` 恢复测试、
+  备份恢复演练和 self-hosted CI。
 - [x] 添加 `main/wedb_main.cc` CLI。
 - [x] 修复并升级 `data_structure 0.1.2`，MemTable 改用 `ds::SkipList`；更新 `.pmconfig/config.json` targets。
 - [x] 抽取公共 `include/wedb/` API，DB 改为 Pimpl，隐藏 DBImpl/内部头文件。
-- [x] 新增 `pack/pack.sh`，生成 `libwedb.a` 和 PM 包 `wedb-0.3.1.pm`。
+- [x] 新增 `pack/pack.sh`，生成 `libwedb.a` 和 PM 包 `wedb-0.3.2.pm`。
 - [x] CLI/tests 改为 `#include <wedb/db.h>`；新增独立 consumer 项目验证库包可用。
 
 ### 12.2 后续可选

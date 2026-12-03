@@ -32,7 +32,7 @@ wedb/
 ./pack/pack.sh
 
 # 在其它 PM 项目中安装
-pm deps add wedb@0.3.1 -p my_app
+pm deps add wedb@0.3.2 -p my_app
 ```
 
 ## 接口速查

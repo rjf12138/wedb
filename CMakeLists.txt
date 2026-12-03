@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-project(wedb VERSION 0.3.1 LANGUAGES CXX)
+project(wedb VERSION 0.3.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -91,6 +91,16 @@ add_executable(db_stability_test
     ${SRC_FILES}
 )
 
+add_executable(fault_injection_test
+    ${CMAKE_SOURCE_DIR}/tests/fault_injection_test.cc
+    ${SRC_FILES}
+)
+
+add_executable(stress_test
+    ${CMAKE_SOURCE_DIR}/tests/stress_test.cc
+    ${SRC_FILES}
+)
+
 # Include dirs for target wedb
 target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(wedb PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
@@ -140,6 +150,16 @@ target_include_directories(collections_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 target_include_directories(db_stability_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(db_stability_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
 target_include_directories(db_stability_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
+
+# Include dirs for target fault_injection_test
+target_include_directories(fault_injection_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(fault_injection_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
+target_include_directories(fault_injection_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
+
+# Include dirs for target stress_test
+target_include_directories(stress_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(stress_test PRIVATE ${CMAKE_SOURCE_DIR}/extern_inc)
+target_include_directories(stress_test PRIVATE ${CMAKE_SOURCE_DIR}/lsm)
 
 # Legacy dependencies
 target_link_libraries(wedb
@@ -197,6 +217,18 @@ target_link_libraries(collections_test
     pthread
 )
 target_link_libraries(db_stability_test
+    algorithm
+    basic
+    gtest
+    pthread
+)
+target_link_libraries(fault_injection_test
+    algorithm
+    basic
+    gtest
+    pthread
+)
+target_link_libraries(stress_test
     algorithm
     basic
     gtest

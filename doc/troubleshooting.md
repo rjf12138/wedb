@@ -1,6 +1,6 @@
 # wedb 稳定性与问题排查手册
 
-> 适用版本：v0.3.1  
+> 适用版本：v0.3.2  
 > 原则：先备份现场，再做只读检查；不要在没有备份的情况下手工删除或修改文件。
 
 ## 1. 当前保证与边界
@@ -178,14 +178,31 @@ gdb -p <pid> -batch -ex 'thread apply all bt'
 - 如果孤儿文件出现在 `check` 中，先确认它是否属于一次未完成但可能包含数据的写入，
   再决定是否让正常启动清理。
 
-## 8. Sanitizer 与回归
+## 8. Sanitizer、fuzz、故障演练与 CI
 
 ```bash
-./scripts/sanitize.sh
+./scripts/sanitize.sh          # ASAN/UBSAN + 全部测试
+./scripts/fuzz.sh 5000         # 5 类解析器随机输入
+./scripts/recovery_drill.sh    # 备份 -> 损坏 -> 检查 -> 恢复
+./scripts/ci.sh                # 本地/self-hosted 全流程
 ```
 
-脚本会用 ASAN + UBSAN 编译 `lsm/` 和全部 `tests/*_test.cc`，并在 `/tmp/wedb_sanitize`
-运行。发现崩溃/越界时，优先保留完整输出和最小复现测试。
+- `sanitize.sh` 用 ASAN + UBSAN 编译 `lsm/` 和全部测试；
+- `fuzz.sh` 覆盖 Entry / Block / MANIFEST / WAL / SSTable 解析器；
+- `recovery_drill.sh` 会实际制造 MANIFEST 损坏和 SSTable 截断，验证只读检查与备份恢复；
+- CI 使用 self-hosted runner，因为项目依赖 `pm` 安装的本地/私有包。
+
+### 测试专用故障注入
+
+故障注入仅用于测试，生产环境不要设置：
+
+```bash
+WEDB_FAULT_POINT=wal_append_before WEDB_FAULT_ACTION=error
+WEDB_FAULT_POINT=manifest_commit_after WEDB_FAULT_ACTION=kill9
+```
+
+故障点包括 WAL append、SSTable rename、MANIFEST commit、compaction commit 的前后。
+`fault_injection_test` 使用子进程验证 `SIGKILL` 后重新打开的数据一致性。
 
 ## 9. 当前不提供的自动能力
 

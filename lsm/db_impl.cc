@@ -3,6 +3,7 @@
 #include "error_code.h"
 #include "comparator.h"
 #include "env.h"
+#include "fault_injection.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -841,6 +842,13 @@ bool DBImpl::compact_locked(void)
             }
         }
 
+        if (fault_inject("compaction_commit_before")) {
+            if (meta.number != 0) {
+                remove_file(table_path(target_level, meta.number));
+            }
+            return fail(ERROR_Code_IO, "injected compaction commit failure");
+        }
+
         if (!save_manifest_atomic(manifest_path(), new_version, last_sequence_,
                                   next_file_number_, log_number_)) {
             const int error_number = errno;
@@ -850,6 +858,8 @@ bool DBImpl::compact_locked(void)
             return fail(ERROR_Code_IO, "save manifest after compaction failed",
                         error_number);
         }
+
+        fault_kill9("compaction_commit_after");
 
         version_ = new_version;
         for (size_t i = 0; i < inputs.size(); ++i) {

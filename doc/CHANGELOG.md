@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.3.2] - 2026-12-03
+
+故障演练与持续验证；不修改 WAL/SSTable/MANIFEST 数据格式。
+
+### Added
+
+- 测试专用故障注入点（`WEDB_FAULT_POINT` / `WEDB_FAULT_ACTION`）：
+  - WAL append 前/后；
+  - SSTable rename 前/后；
+  - MANIFEST commit 前/后；
+  - compaction commit 前/后。
+- `fault_injection_test`：错误注入 + `SIGKILL` 子进程恢复测试。
+- `stress_test`：随机读写、flush/compact、反复 open/close。
+- `tests/fuzz/parser_fuzz.cc` + `scripts/fuzz.sh`：Entry/Block/MANIFEST/WAL/SSTable
+  解析器随机输入 fuzz。
+- `scripts/recovery_drill.sh`：备份 → 损坏 MANIFEST → 只读检查 → 恢复；
+  以及 SSTable 截断检测演练。
+- `scripts/ci.sh` + `.github/workflows/ci.yml`：自托管 runner 的完整验证流程。
+- CLI 运维命令：`wedb <db> flush`、`wedb <db> compact`。
+
+### Changed
+
+- 版本升到 `0.3.2`。
+
+### Notes
+
+- 故障注入仅在显式设置环境变量时生效，生产环境不要设置。
+- `kill9` 测试覆盖进程强杀，不等同于真实断电；掉电仍受 `sync=false` 语义影响。
+
 ## [0.3.1] - 2026-12-03
 
 稳定性与诊断补强；不修改 WAL/SSTable/MANIFEST 数据格式。
@@ -118,6 +147,7 @@ Collections 辅助模块：在普通 KV 之上提供 Set / List / Map，不改�
 - 未跑 ASAN/UBSAN、大规模 fuzz 和生产级性能基准。
 - 适合自用、工具、离线批处理和小数据量场景。
 
+[0.3.2]: https://github.com/rjf12138/wedb/releases/tag/v0.3.2
 [0.3.1]: https://github.com/rjf12138/wedb/releases/tag/v0.3.1
 [0.3.0]: https://github.com/rjf12138/wedb/releases/tag/v0.3.0
 [0.2.0]: https://github.com/rjf12138/wedb/releases/tag/v0.2.0

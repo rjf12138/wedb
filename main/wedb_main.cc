@@ -12,6 +12,8 @@ void usage(const char *program)
     std::cout << "  " << program << " <db_dir> get <key>" << std::endl;
     std::cout << "  " << program << " <db_dir> del <key>" << std::endl;
     std::cout << "  " << program << " <db_dir> scan [start] [end]" << std::endl;
+    std::cout << "  " << program << " <db_dir> flush" << std::endl;
+    std::cout << "  " << program << " <db_dir> compact" << std::endl;
 }
 
 } // namespace
@@ -71,6 +73,24 @@ int main(int argc, char **argv)
             std::cerr << "scan failed: " << db.last_error_message() << std::endl;
             return 1;
         }
+        return 0;
+    }
+
+    if (command == "flush") {
+        if (!db.flush()) {
+            std::cerr << "flush failed: " << db.last_error_message() << std::endl;
+            return 1;
+        }
+        std::cout << "ok" << std::endl;
+        return 0;
+    }
+
+    if (command == "compact") {
+        if (!db.compact()) {
+            std::cerr << "compact failed: " << db.last_error_message() << std::endl;
+            return 1;
+        }
+        std::cout << "ok" << std::endl;
         return 0;
     }
 

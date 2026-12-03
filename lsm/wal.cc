@@ -1,5 +1,6 @@
 #include "wal.h"
 #include "coding.h"
+#include "fault_injection.h"
 
 namespace wedb {
 
@@ -71,7 +72,14 @@ bool WalWriter::append(const Entry &entry, bool sync)
     put_fixed32(&record, crc32(crc_data.data(), crc_data.size()));
     record.append(crc_data);
 
-    return file_.append(record, sync || sync_);
+    if (fault_inject("wal_append_before")) {
+        return false;
+    }
+    if (!file_.append(record, sync || sync_)) {
+        return false;
+    }
+    fault_kill9("wal_append_after");
+    return true;
 }
 
 bool WalWriter::sync(void)

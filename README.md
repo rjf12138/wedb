@@ -1,6 +1,6 @@
 # wedb
 
-当前版本：**v0.3.1**（稳定性与诊断）
+当前版本：**v0.3.2**（故障演练与 CI）
 
 一个自用级、LevelDB 风格的 LSM KV 数据库，使用 C++14 实现。  
 提供 `libwedb.a` 静态库、公共头文件和示例 CLI。
@@ -29,8 +29,11 @@
 - `Collections`（Set / List / Map）可选的复合 key 辅助 API
 - 公共错误码、MANIFEST 备份、孤儿 SSTable 清理、损坏传播
 - 只读诊断工具 `wedb_diag`（info / check / dump-manifest / dump-wal）
-- gtest 单元测试：Entry / Bloom / MemTable / WAL / SSTable / DB / Collections / Stability
-- ASAN/UBSAN 测试脚本、release 脚本
+- 故障注入、`SIGKILL` 崩溃恢复、随机长跑、备份恢复演练
+- parser fuzz、ASAN/UBSAN、CI 脚本
+- gtest 单元测试：Entry / Bloom / MemTable / WAL / SSTable / DB / Collections /
+  Stability / FaultInjection / Stress
+- release 脚本
 
 ## 依赖
 
@@ -65,6 +68,8 @@ output/debug/bin/sstable_test
 output/debug/bin/db_test
 output/debug/bin/collections_test
 output/debug/bin/db_stability_test
+output/debug/bin/fault_injection_test
+output/debug/bin/stress_test
 ```
 
 ## CLI
@@ -74,6 +79,8 @@ output/debug/bin/db_stability_test
 ./output/debug/bin/wedb /tmp/wedb_demo get name
 ./output/debug/bin/wedb /tmp/wedb_demo scan
 ./output/debug/bin/wedb /tmp/wedb_demo del name
+./output/debug/bin/wedb /tmp/wedb_demo flush
+./output/debug/bin/wedb /tmp/wedb_demo compact
 ```
 
 出问题时先使用只读诊断工具，不要直接用业务程序打开问题库：
@@ -94,7 +101,7 @@ output/debug/bin/db_stability_test
 ./pack/pack.sh
 
 # 在其他 PM 项目中安装
-pm deps add wedb@0.3.1 -p my_app
+pm deps add wedb@0.3.2 -p my_app
 ```
 
 安装后：
@@ -209,18 +216,26 @@ Put/Delete
 ./output/debug/bin/db_test
 ./output/debug/bin/collections_test
 ./output/debug/bin/db_stability_test
+./output/debug/bin/fault_injection_test
+./output/debug/bin/stress_test
 ```
 
-Sanitizer 全量测试：
+稳定性演练：
 
 ```bash
-./scripts/sanitize.sh
+./scripts/sanitize.sh          # ASAN/UBSAN + 全部测试
+./scripts/fuzz.sh 5000         # 解析器随机输入 fuzz
+./scripts/recovery_drill.sh    # 备份 -> 损坏 -> 检查 -> 恢复
+./scripts/ci.sh                # 本地/self-hosted CI 全流程
 ```
+
+`fault_injection_test` 使用 `WEDB_FAULT_POINT` / `WEDB_FAULT_ACTION`
+仅做测试用故障注入；生产环境不要设置这两个变量。
 
 ## 发布
 
 ```bash
-# 生成 dist/wedb-0.3.1-linux-x86_64.tar.gz + .sha256
+# 生成 dist/wedb-0.3.2-linux-x86_64.tar.gz + .sha256
 ./scripts/release.sh
 ```
 
@@ -229,9 +244,12 @@ Sanitizer 全量测试：
 - release 二进制 `wedb`、`wedb_diag`
 - `include/wedb/*.h` 公共头文件
 - `lib/debug/libwedb.a`、`lib/release/libwedb.a`
-- `wedb-0.3.1.pm` 库包（如果本地仓库已生成）
+- `wedb-0.3.2.pm` 库包（如果本地仓库已生成）
 - `README.md` / `CHANGELOG.md` / `TODO.md` / `VERSION`
 - `doc/design.md` / `doc/collections.md` / `doc/troubleshooting.md` / `doc/leveldb-tech-summary.md`
+
+仓库内还包含稳定性脚本：`scripts/sanitize.sh`、`scripts/fuzz.sh`、
+`scripts/recovery_drill.sh`、`scripts/ci.sh`。
 
 ## 目录结构
 

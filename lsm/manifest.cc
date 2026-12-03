@@ -1,6 +1,7 @@
 #include "manifest.h"
 #include "coding.h"
 #include "env.h"
+#include "fault_injection.h"
 
 #include <sstream>
 
@@ -104,9 +105,13 @@ bool save_manifest_atomic(const std::string &path, const Version &version,
     }
 
     const std::string content = output.str();
+    if (fault_inject("manifest_commit_before")) {
+        return false;
+    }
     if (!write_file_atomic(path, content)) {
         return false;
     }
+    fault_kill9("manifest_commit_after");
 
     // 主文件已经提交后再镜像一份备份。备份失败不回滚主文件：
     // 此时主 MANIFEST 仍然有效，备份只是尽力而为。

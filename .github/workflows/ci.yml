@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    # 该 runner 需要预装 project_manager(pm)、g++、gtest 依赖仓库。
+    # 当前项目依赖通过 pm 安装，因此不使用 GitHub 托管 runner 的干净环境。
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build, test, sanitize, fuzz, recovery drill
+        run: ./scripts/ci.sh
